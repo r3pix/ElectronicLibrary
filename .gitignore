@@ -3,8 +3,8 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
-# Local Claude Code project instructions — not meant to be shared/committed
-CLAUDE.md
+# Local MCP server config — machine-specific, not meant to be shared/committed
+.mcp.json
 
 # dotenv files
 .env
