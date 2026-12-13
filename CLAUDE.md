@@ -53,8 +53,9 @@ and is available to both.
 Things to keep in mind when changing this flow:
 
 - `AssetBlobTrigger_EventGrid` and `AssetBlobTrigger_Polling` are thin wrappers over the same processor. Event Grid
-  does not fire against Azurite, so local dev uses polling; production disables it with the
-  `AzureWebJobs.AssetBlobTrigger_Polling.Disabled` app setting. Delivery is at-least-once, so processing must stay
+  does not fire against Azurite, so local dev uses polling. In Azure the Functions container app runs exactly one
+  always-on replica (the Drive sync timer needs it), so polling is used there too and no Event Grid subscription
+  exists; the Event Grid trigger stays idle. Delivery is at-least-once, so processing must stay
   idempotent (the `Ready` check and the unique `BlobName` index handle this).
 - Both triggers use `Connection = "blobs"`. Do not use `AzureWebJobsStorage`: that is a separate account for the
   Functions host, and the trigger would silently watch an empty container.
@@ -64,7 +65,9 @@ Things to keep in mind when changing this flow:
   (they come from the Google Drive sync below), and `CreateAssetUploadSasCommandValidator` rejects `AssetType.Score`. A new type needs changes in
   `BlobStorageService.PrefixFor`, `ResolveType`, and the client's asset model and i18n files.
 - SAS signing has two paths in `BlobStorageService`: shared key for Azurite (it has no AAD) and user delegation key
-  (managed identity) for real Azure. Which one runs depends on whether a connection string is configured.
+  (managed identity) for real Azure. Which one runs depends on whether a connection string is configured. The user
+  delegation key is cached by the singleton `UserDelegationKeyProvider` (6 hours, renewed an hour early), since a list
+  signs one SAS per thumbnail.
 - The Functions worker reads the connection from the bare `blobs` setting, while the API reads `ConnectionStrings:blobs`;
   `AddConfigurationModels` checks both.
 
@@ -86,8 +89,18 @@ secrets. Design: `docs/plans/google-drive-sheet-music-sync.md`; setup: `docs/set
 
 ### API startup
 
-`Api/Program.cs` applies EF migrations, seeds the `Reader` and `Admin` roles, creates the blob container, and sets CORS
-rules on the storage account itself (needed for the browser's direct `PUT`). Functions does none of this.
+`Api/Program.cs` applies EF migrations, seeds the `Reader` and `Admin` roles, creates the blob container, and, against
+Azurite only, sets CORS rules on the storage account itself (needed for the browser's direct `PUT`). In Azure the
+managed identity may not change account settings, so CORS is set with `az storage cors add`. Functions does none of this.
+
+### Deployment
+
+Azure Container Apps for the API and Functions (images from ACR, tagged with the commit SHA), Static Web Apps for the
+SPA, Azure SQL (free offer) and one user-assigned managed identity for everything. Plan: `docs/plans/azure-deployment.md`;
+manual steps: `docs/setup/azure-reczny-deploy.md`. Images are built from the repo root with
+`src/ElectronicLibrary.Api/Dockerfile` and `src/ElectronicLibrary.Functions/Dockerfile` (`docker buildx build
+--platform linux/amd64`, cross-published, so they build natively on Apple Silicon). `client/public/staticwebapp.config.json`
+makes deep links work on Static Web Apps.
 
 ### Sign-in and roles
 

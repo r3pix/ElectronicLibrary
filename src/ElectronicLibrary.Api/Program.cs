@@ -61,9 +61,11 @@ using (var scope = app.Services.CreateScope())
     await blobServiceClient.GetBlobContainerClient(storageOptions.ContainerName).CreateIfNotExistsAsync();
 
     // The SPA PUTs uploads directly to the blob, so the storage account itself (not just the Api)
-    // needs CORS rules permitting the configured origins.
+    // needs CORS rules permitting the configured origins. Only against Azurite (connection string): in Azure the
+    // managed identity has data access but not the right to change account settings, and CORS is set once with
+    // `az storage cors add` (docs/setup/azure-reczny-deploy.md).
     var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-    if (corsOrigins.Length > 0)
+    if (corsOrigins.Length > 0 && !string.IsNullOrEmpty(storageOptions.ConnectionString))
     {
         var properties = await blobServiceClient.GetPropertiesAsync();
         properties.Value.Cors =
