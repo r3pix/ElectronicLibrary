@@ -1,16 +1,8 @@
-export interface LoginRequest {
-  email: string;
-  password: string;
+export interface GoogleLoginRequest {
+  idToken: string;
 }
 
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-}
-
-// Shape of MapIdentityApi's built-in /login and /refresh responses.
+// Shape of the API's /api/auth/google and /api/auth/refresh responses (the Identity bearer token response).
 export interface AccessTokenResponse {
   tokenType: string;
   accessToken: string;
@@ -23,6 +15,25 @@ export interface RefreshRequest {
 }
 
 export interface CurrentUserModel {
+  email: string;
+  firstName: string;
+  lastName: string;
+  roles: string[];
+}
+
+// From GET /api/auth/config, loaded before anyone signs in.
+export interface AuthConfigModel {
+  allowGuests: boolean;
+}
+
+export const ADMIN_ROLE = 'Admin';
+export const READER_ROLE = 'Reader';
+// Only in guest tokens (POST /api/auth/guest); never assigned to an account.
+export const GUEST_ROLE = 'Guest';
+export const ALL_ROLES = [READER_ROLE, ADMIN_ROLE] as const;
+
+export interface UserWithRolesModel {
+  id: string;
   email: string;
   firstName: string;
   lastName: string;

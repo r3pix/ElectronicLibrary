@@ -5,6 +5,12 @@
   </button>
 </div>
 
+<div class="progress-slot">
+  @if (loadingFullSize()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+</div>
+
 <mat-dialog-content class="preview-content">
-  <img [src]="data.imageUrl" [alt]="data.title" />
+  <img [src]="imageUrl()" [alt]="data.title" [class.low-res]="loadingFullSize()" />
 </mat-dialog-content>

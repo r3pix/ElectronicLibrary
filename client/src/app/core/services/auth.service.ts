@@ -3,11 +3,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  ADMIN_ROLE,
   AccessTokenResponse,
+  AuthConfigModel,
   CurrentUserModel,
-  LoginRequest,
-  RefreshRequest,
-  RegisterRequest
+  GUEST_ROLE,
+  GoogleLoginRequest,
+  READER_ROLE,
+  RefreshRequest
 } from '../models/auth.model';
 import { ApiResponse } from '../models/response.model';
 
@@ -27,7 +30,28 @@ export class AuthService {
   readonly currentUser = signal<CurrentUserModel | null>(null);
 
   readonly isAuthenticated = computed(() => this.accessTokenSig() !== null);
-  readonly isAdmin = computed(() => this.currentUser()?.roles.includes('Admin') ?? false);
+  readonly isAdmin = computed(() => this.currentUser()?.roles.includes(ADMIN_ROLE) ?? false);
+  readonly isGuest = computed(() => this.currentUser()?.roles.includes(GUEST_ROLE) ?? false);
+
+  // Auth:AllowGuests on the API: the login page offers browsing with a guest token.
+  readonly allowGuests = signal(false);
+
+  // Every account gets Reader on its first Google sign-in; an admin can take it away to revoke access. A guest token
+  // reads while guests are allowed. The API applies the same rule (AuthPolicies.CanRead).
+  readonly hasAccess = computed(() => {
+    const roles = this.currentUser()?.roles ?? [];
+    return roles.includes(READER_ROLE) || roles.includes(ADMIN_ROLE) || (roles.includes(GUEST_ROLE) && this.allowGuests());
+  });
+  readonly canBrowse = computed(() => this.isAuthenticated() && this.hasAccess());
+
+  loadConfig(): Observable<AuthConfigModel> {
+    return this.http
+      .get<ApiResponse<AuthConfigModel>>(`${environment.apiBaseUrl}/api/auth/config`)
+      .pipe(
+        map((response) => response.result),
+        tap((config) => this.allowGuests.set(config.allowGuests))
+      );
+  }
 
   accessToken(): string | null {
     return this.accessTokenSig();
@@ -37,15 +61,19 @@ export class AuthService {
     return this.refreshTokenSig();
   }
 
-  register(request: RegisterRequest): Observable<void> {
-    // Custom endpoint, not MapIdentityApi's built-in /register — that one only accepts email/password,
-    // no room for first/last name.
-    return this.http.post<void>(`${environment.apiBaseUrl}/api/auth/register`, request);
+  // Exchanges the ID token from Google Identity Services for our own tokens. Google only proves who the user is;
+  // the roles come from our database.
+  loginWithGoogle(idToken: string): Observable<AccessTokenResponse> {
+    const body: GoogleLoginRequest = { idToken };
+    return this.http
+      .post<AccessTokenResponse>(`${environment.apiBaseUrl}/api/auth/google`, body)
+      .pipe(tap((tokens) => this.setTokens(tokens)));
   }
 
-  login(request: LoginRequest): Observable<AccessTokenResponse> {
+  // A token for browsing without a Google account (only the Guest role, no account behind it).
+  loginAsGuest(): Observable<AccessTokenResponse> {
     return this.http
-      .post<AccessTokenResponse>(`${environment.apiBaseUrl}/login?useCookies=false`, request)
+      .post<AccessTokenResponse>(`${environment.apiBaseUrl}/api/auth/guest`, {})
       .pipe(tap((tokens) => this.setTokens(tokens)));
   }
 
@@ -56,7 +84,7 @@ export class AuthService {
     }
     const body: RefreshRequest = { refreshToken };
     return this.http
-      .post<AccessTokenResponse>(`${environment.apiBaseUrl}/refresh`, body)
+      .post<AccessTokenResponse>(`${environment.apiBaseUrl}/api/auth/refresh`, body)
       .pipe(tap((tokens) => this.setTokens(tokens)));
   }
 

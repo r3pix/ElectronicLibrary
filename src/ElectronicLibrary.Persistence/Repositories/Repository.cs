@@ -29,6 +29,31 @@ public class Repository<TEntity>(ApplicationDbContext context) : IRepository<TEn
 
     public async Task DeleteAsync(TEntity entity, CancellationToken ct = default)
     {
+        MarkDeleted(entity);
+        await Context.SaveChangesAsync(ct);
+    }
+
+    public async Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default)
+    {
+        await Set.AddRangeAsync(entities, ct);
+        await Context.SaveChangesAsync(ct);
+    }
+
+    public async Task UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default)
+    {
+        Set.UpdateRange(entities);
+        await Context.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default)
+    {
+        foreach (var entity in entities)
+            MarkDeleted(entity);
+        await Context.SaveChangesAsync(ct);
+    }
+
+    private void MarkDeleted(TEntity entity)
+    {
         if (entity is ISoftDeletable softDeletable)
         {
             softDeletable.IsActive = false;
@@ -38,7 +63,5 @@ public class Repository<TEntity>(ApplicationDbContext context) : IRepository<TEn
         {
             Set.Remove(entity);
         }
-
-        await Context.SaveChangesAsync(ct);
     }
 }

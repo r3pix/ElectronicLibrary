@@ -1,5 +1,6 @@
 using Azure.Storage;
 using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
 using ElectronicLibrary.Application.Interfaces;
 using ElectronicLibrary.Application.Models;
@@ -43,6 +44,27 @@ public class BlobStorageService(
         // No Content-Disposition override — this needs to render inline in an <img>, not force a download.
         var blob = blobServiceClient.GetBlobContainerClient(options.ContainerName).GetBlobClient(thumbnailBlobName);
         return await BuildSasUrlAsync(blob, BlobSasPermissions.Read, ct);
+    }
+
+    public async Task UploadAsync(string blobName, Stream content, string contentType, CancellationToken ct = default)
+    {
+        var blob = blobServiceClient.GetBlobContainerClient(options.ContainerName).GetBlobClient(blobName);
+        await blob.UploadAsync(content, new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType } }, ct);
+    }
+
+    public async Task DeleteIfExistsAsync(string blobName, CancellationToken ct = default)
+    {
+        var blob = blobServiceClient.GetBlobContainerClient(options.ContainerName).GetBlobClient(blobName);
+        await blob.DeleteIfExistsAsync(cancellationToken: ct);
+    }
+
+    public async Task<IReadOnlySet<string>> ListBlobNamesAsync(string prefix, CancellationToken ct = default)
+    {
+        var container = blobServiceClient.GetBlobContainerClient(options.ContainerName);
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        await foreach (var blob in container.GetBlobsAsync(new GetBlobsOptions { Prefix = prefix }, ct))
+            names.Add(blob.Name);
+        return names;
     }
 
     private async Task<string> BuildSasUrlAsync(

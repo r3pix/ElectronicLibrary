@@ -56,6 +56,64 @@
   }
 }
 
+.folder-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 1rem;
+}
+
+.folder-chip {
+  min-width: 2.25rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+
+  &:hover {
+    background: rgba(128, 128, 128, 0.15);
+  }
+
+  &.active {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+    border-color: transparent;
+  }
+}
+
+.title-cell {
+  // Long titles wrap instead of pushing the other columns off a narrow screen.
+  overflow-wrap: anywhere;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  opacity: 0.7;
+
+  .status-badge {
+    opacity: 1;
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.actions-cell {
+  white-space: nowrap;
+  text-align: right;
+}
+
 .assets-table {
   width: 100%;
 }
@@ -82,8 +140,11 @@
 }
 
 .thumbnail {
-  width: 40px;
-  height: 56px;
+  width: 64px;
+  height: 90px;
+  // Keeps the alt text inside the box for the moment before (error) swaps in the placeholder.
+  overflow: hidden;
+  font-size: 0;
   object-fit: cover;
   border-radius: 4px;
   display: block;
@@ -92,13 +153,129 @@
   transform-origin: left center;
   transition: transform 0.15s ease;
 
-  &:hover {
-    transform: scale(2.5);
-    z-index: 10;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  // Only where there is a real pointer: on touch screens a tap would leave the thumbnail stuck enlarged.
+  @media (hover: hover) {
+    &:hover {
+      transform: scale(2.2);
+      z-index: 10;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
   }
 }
 
 .thumbnail-placeholder {
   opacity: 0.4;
+  width: 64px;
+  height: 90px;
+  font-size: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// Tablets and phones: the type list moves from the side to a scrollable row above the content.
+@media (max-width: 1023.98px) {
+  .page {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    width: auto;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sidebar-item {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0.45rem 0.9rem;
+  }
+}
+
+// Phones: search on its own full-width line, letters in one swipeable row, tighter table.
+@media (max-width: 599.98px) {
+  .toolbar-row {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin-bottom: 0.5rem;
+
+    h1 {
+      font-size: 1.4rem;
+    }
+
+    .search {
+      order: 1;
+      flex: 1 1 100%;
+      width: auto;
+    }
+  }
+
+  .folder-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -0.75rem 0.75rem;
+    padding: 0 0.75rem;
+  }
+
+  .thumbnail,
+  .thumbnail-placeholder {
+    width: 48px;
+    height: 68px;
+  }
+
+  .thumbnail-placeholder {
+    font-size: 32px;
+  }
+
+  .folder-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-width: 2.5rem;
+    padding: 0.4rem 0.7rem;
+  }
+
+  .assets-table {
+    --mat-table-row-item-outline-width: 1px;
+
+    .mat-mdc-cell,
+    .mat-mdc-header-cell {
+      padding: 0 6px;
+    }
+
+    .mat-mdc-cell:first-child,
+    .mat-mdc-header-cell:first-child {
+      padding-left: 0;
+    }
+
+    .mat-mdc-cell:last-child,
+    .mat-mdc-header-cell:last-child {
+      padding-right: 0;
+    }
+  }
+}
+
+// Wide monitors: more room per row, so bigger thumbnails and a wider type list.
+@media (min-width: 1600px) {
+  .sidebar {
+    width: 220px;
+  }
+
+  .toolbar-row .search {
+    width: 360px;
+  }
+
+  .thumbnail,
+  .thumbnail-placeholder {
+    width: 80px;
+    height: 112px;
+  }
+
+  .thumbnail-placeholder {
+    font-size: 48px;
+  }
 }

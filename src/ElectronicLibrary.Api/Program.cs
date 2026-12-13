@@ -1,15 +1,19 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using ElectronicLibrary.Application.Extensions;
+using ElectronicLibrary.Application.Interfaces;
+using ElectronicLibrary.Application.Models;
 using ElectronicLibrary.Infrastructure.Extensions;
 using ElectronicLibrary.Infrastructure.Middlewares;
 using ElectronicLibrary.Infrastructure.Models;
+using ElectronicLibrary.Infrastructure.Services;
 using ElectronicLibrary.Persistence;
 using ElectronicLibrary.Persistence.Extensions;
 using ElectronicLibrary.Persistence.Identity;
 using ElectronicLibrary.Persistence.Seeder;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,7 +30,18 @@ builder.Services
     .AddInfrastructureServices()
     .AddCustomCors(builder.Configuration);
 
-builder.Services.AddAuthorization();
+// Google sign-in (AuthController). Only the API signs users in, so this isn't part of the shared extensions.
+var authOptions = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
+
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(AuthPolicies.CanRead, policy => policy
+        .RequireAuthenticatedUser()
+        .RequireAssertion(context => AuthPolicies.IsAllowedToRead(context.User, authOptions.AllowGuests))));
+builder.Services.AddSingleton(authOptions);
+builder.Services.AddSingleton<IGoogleIdTokenValidator, GoogleIdTokenValidator>();
+builder.Services.AddScoped<ExternalUserProvisioner>();
+builder.Services.AddScoped<UserAdministrationService>();
+builder.Services.TryAddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
@@ -83,6 +98,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapIdentityApi<ApplicationUser>();
 
 app.Run();

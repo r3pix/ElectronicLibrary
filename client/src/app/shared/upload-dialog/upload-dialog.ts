@@ -10,7 +10,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { finalize } from 'rxjs';
 import { AssetsService } from '../../core/services/assets.service';
-import { AssetType, UPLOADABLE_ASSET_TYPES } from '../../core/models/asset.model';
+import { UPLOADABLE_ASSET_TYPES } from '../../core/models/asset.model';
 
 @Component({
   selector: 'app-upload-dialog',
@@ -36,7 +36,7 @@ export class UploadDialog {
 
   readonly typeOptions = UPLOADABLE_ASSET_TYPES;
   readonly form = this.fb.nonNullable.group({
-    type: [AssetType.Score, Validators.required]
+    type: [UPLOADABLE_ASSET_TYPES[0].value, Validators.required]
   });
 
   readonly selectedFile = signal<File | null>(null);

@@ -29,6 +29,9 @@ npx ng test --watch=false --include src/app/core/guards/auth.guard.spec.ts
 On Node 25+, Node's built-in `localStorage` shadows jsdom's and every spec touching it fails with
 `Cannot read properties of undefined`. Prefix the test command with `NODE_OPTIONS=--no-webstorage`.
 
+`ngx-toastr` has no release for Angular 22 yet, so `package.json` has an `overrides` entry that lets it use the
+project's Angular; drop it once a compatible version is out.
+
 There is no lint script. Prettier is configured in `client/.prettierrc` but has no npm script.
 
 ## Architecture
@@ -56,19 +59,58 @@ Things to keep in mind when changing this flow:
 - Both triggers use `Connection = "blobs"`. Do not use `AzureWebJobsStorage`: that is a separate account for the
   Functions host, and the trigger would silently watch an empty container.
 - Everything lives in one `assets` container. `AssetProcessor.ResolveType` maps prefixes to types and ignores anything
-  else, including `thumbnails/` (so generated thumbnails don't retrigger processing) and `recordings/`. Recordings are
-  not processed yet, which is why `UPLOADABLE_ASSET_TYPES` in the client omits them. A new type needs changes in
+  else, including `thumbnails/` and `previews/` (so generated images don't retrigger processing) and `recordings/`. Recordings are
+  not processed yet, which is why `UPLOADABLE_ASSET_TYPES` in the client omits them. Scores are not uploadable either
+  (they come from the Google Drive sync below), and `CreateAssetUploadSasCommandValidator` rejects `AssetType.Score`. A new type needs changes in
   `BlobStorageService.PrefixFor`, `ResolveType`, and the client's asset model and i18n files.
 - SAS signing has two paths in `BlobStorageService`: shared key for Azurite (it has no AAD) and user delegation key
   (managed identity) for real Azure. Which one runs depends on whether a connection string is configured.
 - The Functions worker reads the connection from the bare `blobs` setting, while the API reads `ConnectionStrings:blobs`;
   `AddConfigurationModels` checks both.
 
+### Google Drive sheet music sync
+
+The scanned sheet music stays on Google Drive. `GoogleDriveSyncTrigger` (timer, schedule from the
+`GoogleDriveSyncSchedule` app setting, which must be set or the host can't index it) calls `DriveSyncService`, which
+lists the whole folder tree and keeps one `Asset` row per file (`Source = GoogleDrive`, `ExternalId` = Drive file id,
+`BlobName` null). Each file gets Drive's thumbnail (`thumbnails/gdrive/<fileId>`, for the list) and a 1600px JPEG
+render of its first page (`previews/gdrive/<fileId>`, fetched on demand through `GET /api/assets/{id}/preview-sas`),
+at most `GoogleDrive:MaxThumbnailsPerRun` files per run. Rows whose images are missing from storage, or come from an
+older `DriveSyncService.CurrentRenderVersion`, are redone automatically; bump that constant after changing the rendering.
+A file gone from Drive gets its row soft-deleted and its thumbnail removed. Access is through the folder's share link,
+with no Google account: `GoogleDriveClient` sends GET requests with an API key (`X-Goog-Api-Key`) and the resource keys
+of the folders on the way down (`X-Goog-Drive-Resource-Keys`). The app never changes anything on Drive, users can't
+delete Drive assets in the app, and the client links to `externalUrl` instead of downloading. Without
+`GoogleDrive:FolderUrl` and `GoogleDrive:ApiKey` the sync does nothing; locally both come from the AppHost's user
+secrets. Design: `docs/plans/google-drive-sheet-music-sync.md`; setup: `docs/setup/google.md`.
+
 ### API startup
 
-`Api/Program.cs` applies EF migrations, seeds the `Admin` role, creates the blob container, and sets CORS rules on the
-storage account itself (needed for the browser's direct `PUT`). Functions does none of this. No code assigns the
-`Admin` role to a user, so it has to be granted directly in the database to test admin flows.
+`Api/Program.cs` applies EF migrations, seeds the `Reader` and `Admin` roles, creates the blob container, and sets CORS
+rules on the storage account itself (needed for the browser's direct `PUT`). Functions does none of this.
+
+### Sign-in and roles
+
+Sign-in is Google only; there is no registration or password login, and `MapIdentityApi` is not mapped (it would expose
+both). The SPA gets a Google ID token from Google Identity Services and posts it to `POST /api/auth/google`.
+`GoogleIdTokenValidator` checks it against `Auth:GoogleClientId` and requires a verified email, then
+`ExternalUserProvisioner` finds the user by Google subject (or links an existing account by email) and the API answers
+with the same opaque Identity bearer tokens as before. `POST /api/auth/refresh` is a copy of MapIdentityApi's refresh.
+
+- Google only proves identity; roles live in `AspNetUserRoles`. A new account gets `Reader`.
+- Reading assets (list, previews, downloads) uses the `AuthPolicies.CanRead` policy, which always needs a token: an
+  account with `Reader` or `Admin`, or a guest token. Removing `Reader` revokes an account's access, and signing in
+  again does not give it back. Uploads, deletes and the users page always need `Admin`.
+- Guests: with `Auth:AllowGuests` (default `true`, read by the SPA from `GET /api/auth/config`) the login page offers
+  "browse as a guest", which calls `POST /api/auth/guest`. That token carries only the `Guest` role
+  (`AuthPolicies.CreateGuestPrincipal`, no account in the database, never assignable on the admin page); `/refresh`
+  renews it while guests are allowed, and `/api/users/me` answers it with `roles: ["Guest"]`. Turning the flag off
+  stops new guest tokens, their refresh, and reading with existing ones.
+- `Auth:AdminEmails` gets `Admin` on sign-in (bootstrap). Otherwise roles are changed on the admin page
+  (`/admin/users`, `UserAdministrationService`) or directly in the database. Changing roles updates the security stamp,
+  so the refresh token stops working; the current access token stays valid until it expires (1 hour).
+- Locally, `Auth:GoogleClientId` and `Auth:AdminEmails` come from the AppHost's user secrets. The SPA needs the same
+  client id in `client/src/environments/environment.development.ts`. Setup: `docs/setup/google.md`.
 
 ### Request conventions
 
@@ -106,10 +148,13 @@ storage account itself (needed for the browser's direct `PUT`). Functions does n
 Angular 22 with lazy-loaded routes, organized as `core/` (services, guards, interceptor, models), `features/`
 (routed pages), and `shared/` (dialogs).
 
-- Auth uses opaque Identity tokens kept in `localStorage`. `authInterceptor` adds the bearer token only to API URLs and
+- Auth uses opaque Identity tokens kept in `localStorage`, obtained by exchanging a Google ID token
+  (`GoogleIdentityService` loads Google's script and renders its button). `authInterceptor` adds the bearer token only to API URLs and
   shares one in-flight refresh across concurrent 401s through module-level state.
 - `provideAppInitializer` loads the current user before guards run.
 - UI strings go through `ngx-translate`; add keys to both `client/public/i18n/en.json` and `pl.json`.
+- Responsive breakpoints: phones below 600px, tablets up to 1024px. `LayoutService` exposes them to templates (table
+  columns, the toolbar's mobile menu); pure styling uses the same widths in SCSS media queries.
 - In development the client calls `https://localhost:7120`, and the API allows CORS from `http://localhost:4200`
   (`appsettings.Development.json`). These have to stay in sync. The production `apiBaseUrl` is still empty.
 

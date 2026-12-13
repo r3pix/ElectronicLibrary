@@ -53,7 +53,7 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
   });
 
-  it('login() stores the returned tokens and flips isAuthenticated', () => {
+  it('loginWithGoogle() exchanges the Google ID token, stores our tokens and flips isAuthenticated', () => {
     const service = TestBed.inject(AuthService);
     const tokens: AccessTokenResponse = {
       tokenType: 'Bearer',
@@ -62,10 +62,11 @@ describe('AuthService', () => {
       refreshToken: 'new-refresh'
     };
 
-    service.login({ email: 'user@example.com', password: 'pw' }).subscribe();
+    service.loginWithGoogle('google-id-token').subscribe();
 
-    const req = httpMock.expectOne(`${environment.apiBaseUrl}/login?useCookies=false`);
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/api/auth/google`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ idToken: 'google-id-token' });
     req.flush(tokens);
 
     expect(service.isAuthenticated()).toBe(true);
@@ -91,7 +92,7 @@ describe('AuthService', () => {
 
     service.refresh().subscribe();
 
-    const req = httpMock.expectOne(`${environment.apiBaseUrl}/refresh`);
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/api/auth/refresh`);
     expect(req.request.body).toEqual({ refreshToken: 'refresh-1' });
     req.flush({ tokenType: 'Bearer', accessToken: 'renewed-access', expiresIn: 3600, refreshToken: 'refresh-2' });
 
@@ -128,6 +129,52 @@ describe('AuthService', () => {
       .flush({ result: user, code: 200, message: '', isError: false } satisfies ApiResponse<CurrentUserModel>);
 
     expect(service.isAdmin()).toBe(false);
+  });
+
+  it.each([
+    [['Reader'], true],
+    [['Admin'], true],
+    [[], false]
+  ])('hasAccess for roles %j is %s', (roles, expected) => {
+    const service = TestBed.inject(AuthService);
+    const user: CurrentUserModel = { email: 'user@example.com', firstName: 'U', lastName: 'Ser', roles };
+
+    service.loadCurrentUser().subscribe();
+
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/api/users/me`)
+      .flush({ result: user, code: 200, message: '', isError: false } satisfies ApiResponse<CurrentUserModel>);
+
+    expect(service.hasAccess()).toBe(expected);
+  });
+
+  it('a guest token browses only while guests are allowed, and nobody browses without a token', () => {
+    const service = TestBed.inject(AuthService);
+
+    service.loadConfig().subscribe();
+    httpMock.expectOne(`${environment.apiBaseUrl}/api/auth/config`)
+      .flush({ result: { allowGuests: true }, code: 200, message: '', isError: false });
+    expect(service.canBrowse()).toBe(false);
+
+    service.loginAsGuest().subscribe();
+    const guestReq = httpMock.expectOne(`${environment.apiBaseUrl}/api/auth/guest`);
+    expect(guestReq.request.method).toBe('POST');
+    guestReq.flush({ tokenType: 'Bearer', accessToken: 'guest-access', expiresIn: 3600, refreshToken: 'guest-refresh' });
+
+    service.loadCurrentUser().subscribe();
+    httpMock.expectOne(`${environment.apiBaseUrl}/api/users/me`).flush({
+      result: { email: '', firstName: '', lastName: '', roles: ['Guest'] },
+      code: 200,
+      message: '',
+      isError: false
+    } satisfies ApiResponse<CurrentUserModel>);
+
+    expect(service.isGuest()).toBe(true);
+    expect(service.isAdmin()).toBe(false);
+    expect(service.canBrowse()).toBe(true);
+
+    service.allowGuests.set(false);
+    expect(service.canBrowse()).toBe(false);
   });
 
   it('logout() clears tokens, current user, and localStorage', () => {

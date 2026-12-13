@@ -69,9 +69,9 @@ describe('authInterceptor', () => {
   it('does not attach a header to auth endpoints even when a token exists', () => {
     seedTokens('access-1', 'refresh-1');
 
-    http.post(`${API_BASE_URL}/login?useCookies=false`, {}).subscribe();
+    http.post(`${API_BASE_URL}/api/auth/google`, {}).subscribe();
 
-    const req = httpMock.expectOne(`${API_BASE_URL}/login?useCookies=false`);
+    const req = httpMock.expectOne(`${API_BASE_URL}/api/auth/google`);
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({});
   });
@@ -94,7 +94,7 @@ describe('authInterceptor', () => {
 
     httpMock.expectOne(PROTECTED_URL).flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-    const refreshReq = httpMock.expectOne(`${API_BASE_URL}/refresh`);
+    const refreshReq = httpMock.expectOne(`${API_BASE_URL}/api/auth/refresh`);
     expect(refreshReq.request.body).toEqual({ refreshToken: 'refresh-1' });
     refreshReq.flush({ tokenType: 'Bearer', accessToken: 'new-access', expiresIn: 3600, refreshToken: 'new-refresh' });
 
@@ -117,7 +117,7 @@ describe('authInterceptor', () => {
     expect(initial).toHaveLength(2);
     initial.forEach((r) => r.flush('unauthorized', { status: 401, statusText: 'Unauthorized' }));
 
-    const refreshReqs = httpMock.match(`${API_BASE_URL}/refresh`);
+    const refreshReqs = httpMock.match(`${API_BASE_URL}/api/auth/refresh`);
     expect(refreshReqs).toHaveLength(1);
     refreshReqs[0].flush({ tokenType: 'Bearer', accessToken: 'new-access', expiresIn: 3600, refreshToken: 'new-refresh' });
 
@@ -139,7 +139,7 @@ describe('authInterceptor', () => {
 
     httpMock.expectOne(PROTECTED_URL).flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-    httpMock.expectNone(`${API_BASE_URL}/refresh`);
+    httpMock.expectNone(`${API_BASE_URL}/api/auth/refresh`);
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
@@ -151,7 +151,7 @@ describe('authInterceptor', () => {
 
     httpMock.expectOne(PROTECTED_URL).flush('unauthorized', { status: 401, statusText: 'Unauthorized' });
     httpMock
-      .expectOne(`${API_BASE_URL}/refresh`)
+      .expectOne(`${API_BASE_URL}/api/auth/refresh`)
       .flush('refresh failed', { status: 401, statusText: 'Unauthorized' });
 
     expect(router.navigate).toHaveBeenCalledWith(['/login']);

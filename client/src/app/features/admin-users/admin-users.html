@@ -1,0 +1,51 @@
+<div class="toolbar-row">
+  <h1>{{ 'users.title' | translate }}</h1>
+</div>
+<p class="hint">{{ 'users.hint' | translate }}</p>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+<table mat-table [dataSource]="users()" class="users-table">
+  <ng-container matColumnDef="email">
+    <th mat-header-cell *matHeaderCellDef>{{ 'users.columns.email' | translate }}</th>
+    <td mat-cell *matCellDef="let user" class="email-cell">
+      {{ user.email }}
+      @if (isHandset() && displayName(user)) {
+        <div class="meta">{{ displayName(user) }}</div>
+      }
+    </td>
+  </ng-container>
+
+  <ng-container matColumnDef="name">
+    <th mat-header-cell *matHeaderCellDef>{{ 'users.columns.name' | translate }}</th>
+    <td mat-cell *matCellDef="let user">{{ displayName(user) }}</td>
+  </ng-container>
+
+  <ng-container matColumnDef="reader">
+    <th mat-header-cell *matHeaderCellDef>{{ 'users.columns.reader' | translate }}</th>
+    <td mat-cell *matCellDef="let user">
+      <mat-checkbox
+        [checked]="hasRole(user, READER_ROLE)"
+        [disabled]="isSaving(user)"
+        (change)="toggleRole(user, READER_ROLE, $event.checked)"
+      />
+    </td>
+  </ng-container>
+
+  <ng-container matColumnDef="admin">
+    <th mat-header-cell *matHeaderCellDef>{{ 'users.columns.admin' | translate }}</th>
+    <td mat-cell *matCellDef="let user">
+      <mat-checkbox
+        [checked]="hasRole(user, ADMIN_ROLE)"
+        [disabled]="isSaving(user) || isOwnAdminRole(user, ADMIN_ROLE)"
+        [matTooltip]="isOwnAdminRole(user, ADMIN_ROLE) ? ('users.ownAdmin' | translate) : ''"
+        (change)="toggleRole(user, ADMIN_ROLE, $event.checked)"
+      />
+    </td>
+  </ng-container>
+
+  <tr mat-header-row *matHeaderRowDef="displayedColumns()"></tr>
+  <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
+</table>

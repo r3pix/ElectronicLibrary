@@ -32,12 +32,18 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService).init();
 
       const authService = inject(AuthService);
+      // Whether guests are allowed decides what the login page offers and what a guest token may do, so it is known
+      // before any guard runs. If the API can't be reached it stays off.
+      const config = firstValueFrom(authService.loadConfig()).catch(() => undefined);
       if (!authService.isAuthenticated()) {
-        return Promise.resolve();
+        return config;
       }
       // Tokens survived a reload — fetch the profile/roles before guards evaluate; drop back to
       // logged-out if they've gone stale server-side.
-      return firstValueFrom(authService.loadCurrentUser()).catch(() => authService.logout());
+      return Promise.all([
+        config,
+        firstValueFrom(authService.loadCurrentUser()).catch(() => authService.logout())
+      ]);
     })
   ]
 };
