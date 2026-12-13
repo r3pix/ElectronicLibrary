@@ -1,4 +1,5 @@
 using ElectronicLibrary.Application.Interfaces;
+using ElectronicLibrary.Application.Models;
 using ElectronicLibrary.Domain.Models;
 using MediatR;
 
@@ -11,8 +12,19 @@ public class GetAssetDownloadSasQueryHandler(IAssetRepository assets, IBlobStora
     {
         var entity = await assets.GetByIdAsync(request.Id, ct)
             ?? throw new KeyNotFoundException($"Asset '{request.Id}' was not found.");
-        var fileName = string.IsNullOrEmpty(entity.Title) ? entity.BlobName : entity.Title;
-        var url = await blobStorage.GetDownloadSasAsync(entity.BlobName, fileName, ct);
-        return new Response<string>(url);
+
+        // A blob copy wins when there is one. Without it (a Google Drive asset), Drive's own download link is
+        // returned: like the SAS, it answers with the file as an attachment.
+        if (entity.BlobName is { } blobName)
+        {
+            var fileName = string.IsNullOrEmpty(entity.Title) ? blobName : entity.Title;
+            var url = await blobStorage.GetDownloadSasAsync(blobName, fileName, ct);
+            return new Response<string>(url);
+        }
+
+        if (entity.ExternalId is { } fileId)
+            return new Response<string>(DriveLinks.DownloadUrl(fileId, entity.ExternalUrl));
+
+        throw new KeyNotFoundException($"Asset '{request.Id}' has no file to download.");
     }
 }

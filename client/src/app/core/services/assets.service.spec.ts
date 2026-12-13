@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
-import { AssetModel, AssetStatus, AssetType, AssetUploadSasModel } from '../models/asset.model';
+import { AssetModel, AssetSource, AssetStatus, AssetType, AssetUploadSasModel } from '../models/asset.model';
 import { AssetsService } from './assets.service';
 
 describe('AssetsService', () => {
@@ -42,12 +42,15 @@ describe('AssetsService', () => {
         id: '1',
         type: AssetType.Score,
         status: AssetStatus.Ready,
+        source: AssetSource.Blob,
         blobName: 'scores/a.pdf',
         title: 'a.pdf',
         contentType: 'application/pdf',
         sizeBytes: 10,
         uploadedBy: 'user@example.com',
-        thumbnailUrl: null
+        thumbnailUrl: null,
+        externalUrl: null,
+        folder: null
       }
     ];
     let result: AssetModel[] | undefined;

@@ -1,15 +1,56 @@
-<mat-toolbar color="primary">
-  <span class="brand">{{ 'app.brand' | translate }}</span>
+<mat-toolbar color="primary" class="app-toolbar">
+  <a class="brand" routerLink="/">{{ 'app.brand' | translate }}</a>
   @if (authService.isAuthenticated()) {
-    <a mat-button routerLink="/">{{ 'app.assets' | translate }}</a>
-    <span class="spacer"></span>
-    <span class="user-email">{{ displayName() }}</span>
-    <button mat-icon-button (click)="themeService.toggle()" [matTooltip]="'app.theme' | translate">
-      <mat-icon>{{ themeService.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
-    </button>
-    <button mat-icon-button [matMenuTriggerFor]="langMenu" [matTooltip]="'app.language' | translate">
-      <mat-icon>language</mat-icon>
-    </button>
+    @if (layout.isHandset()) {
+      <!-- Phones: everything except the theme toggle goes into one menu. -->
+      <span class="spacer"></span>
+      <button mat-icon-button (click)="themeService.toggle()" [attr.aria-label]="'app.theme' | translate">
+        <mat-icon>{{ themeService.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+      <button mat-icon-button [matMenuTriggerFor]="mobileMenu" [attr.aria-label]="'app.menu' | translate">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <mat-menu #mobileMenu="matMenu" xPosition="before">
+        @if (displayName()) {
+          <div class="menu-user">{{ displayName() }}</div>
+        }
+        <a mat-menu-item routerLink="/">
+          <mat-icon>library_music</mat-icon>
+          <span>{{ 'app.assets' | translate }}</span>
+        </a>
+        @if (authService.isAdmin()) {
+          <a mat-menu-item routerLink="/admin/users">
+            <mat-icon>group</mat-icon>
+            <span>{{ 'app.users' | translate }}</span>
+          </a>
+        }
+        <button mat-menu-item [matMenuTriggerFor]="langMenu">
+          <mat-icon>language</mat-icon>
+          <span>{{ 'app.language' | translate }}</span>
+        </button>
+        <!-- Leaving the guest token and leaving an account are the same action: back to the login page. -->
+        <button mat-menu-item (click)="logout()">
+          <mat-icon>{{ authService.isGuest() ? 'login' : 'logout' }}</mat-icon>
+          <span>{{ (authService.isGuest() ? 'app.login' : 'app.logout') | translate }}</span>
+        </button>
+      </mat-menu>
+    } @else {
+      <a mat-button routerLink="/">{{ 'app.assets' | translate }}</a>
+      @if (authService.isAdmin()) {
+        <a mat-button routerLink="/admin/users">{{ 'app.users' | translate }}</a>
+      }
+      <span class="spacer"></span>
+      <span class="user-email">{{ displayName() }}</span>
+      <button mat-icon-button (click)="themeService.toggle()" [matTooltip]="'app.theme' | translate">
+        <mat-icon>{{ themeService.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+      <button mat-icon-button [matMenuTriggerFor]="langMenu" [matTooltip]="'app.language' | translate">
+        <mat-icon>language</mat-icon>
+      </button>
+      <button mat-button (click)="logout()">
+        {{ (authService.isGuest() ? 'app.login' : 'app.logout') | translate }}
+      </button>
+    }
     <mat-menu #langMenu="matMenu">
       <button mat-menu-item [class.active-lang]="languageService.currentLang() === 'en'" (click)="setLanguage('en')">
         English
@@ -18,7 +59,6 @@
         Polski
       </button>
     </mat-menu>
-    <button mat-button (click)="logout()">{{ 'app.logout' | translate }}</button>
   }
 </mat-toolbar>
 

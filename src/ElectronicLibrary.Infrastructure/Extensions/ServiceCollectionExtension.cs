@@ -28,6 +28,11 @@ public static class ServiceCollectionExtension
         }
 
         services.AddSingleton(options);
+
+        // Optional: only the Functions host syncs, and it skips the sync while this is not configured.
+        var driveOptions = configuration.GetSection("GoogleDrive").Get<GoogleDriveOptions>() ?? new GoogleDriveOptions();
+        services.AddSingleton(driveOptions);
+
         return services;
     }
 
@@ -37,6 +42,10 @@ public static class ServiceCollectionExtension
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IBlobStorageService, BlobStorageService>();
         services.AddScoped<IAssetProcessor, AssetProcessor>();
+        services.AddSingleton<IPdfPageRenderer, PdfPageRenderer>();
+        services.AddHttpClient<IGoogleDriveClient, GoogleDriveClient>(client =>
+            client.BaseAddress = new Uri(GoogleDriveClient.BaseAddress));
+        services.AddScoped<IDriveSyncService, DriveSyncService>();
 
         services.AddSingleton(sp =>
         {

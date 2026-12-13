@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard, libraryGuard } from './core/guards/access.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
@@ -6,7 +7,12 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./features/asset-list/asset-list').then((m) => m.AssetList),
-    canActivate: [authGuard]
+    canActivate: [libraryGuard]
+  },
+  {
+    path: 'admin/users',
+    loadComponent: () => import('./features/admin-users/admin-users').then((m) => m.AdminUsers),
+    canActivate: [authGuard, adminGuard]
   },
   {
     path: 'login',
@@ -14,9 +20,9 @@ export const routes: Routes = [
     canActivate: [guestGuard]
   },
   {
-    path: 'register',
-    loadComponent: () => import('./features/register/register').then((m) => m.Register),
-    canActivate: [guestGuard]
+    path: 'no-access',
+    loadComponent: () => import('./features/no-access/no-access').then((m) => m.NoAccess),
+    canActivate: [authGuard]
   },
   { path: '**', redirectTo: '' }
 ];

@@ -9,4 +9,9 @@ public interface IRepository<TEntity> where TEntity : BaseEntity
     Task AddAsync(TEntity entity, CancellationToken ct = default);
     Task UpdateAsync(TEntity entity, CancellationToken ct = default);
     Task DeleteAsync(TEntity entity, CancellationToken ct = default);
+
+    // Batch variants: one SaveChanges for the whole collection.
+    Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default);
+    Task UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default);
+    Task DeleteRangeAsync(IEnumerable<TEntity> entities, CancellationToken ct = default);
 }

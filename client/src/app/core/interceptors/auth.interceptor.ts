@@ -5,7 +5,8 @@ import { BehaviorSubject, Observable, catchError, filter, switchMap, take, throw
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 
-const AUTH_ENDPOINTS = ['/login', '/register', '/refresh'];
+// Sign-in and refresh: no bearer token on these, and a 401 from them must not trigger another refresh.
+const AUTH_ENDPOINTS = ['/api/auth/'];
 
 // Module-level: shared across every request made through this single functional interceptor instance,
 // so concurrent 401s during a refresh all wait on the same in-flight refresh instead of each starting

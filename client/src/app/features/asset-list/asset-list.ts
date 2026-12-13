@@ -15,12 +15,16 @@ import { ImagePreviewDialog } from '../../shared/image-preview-dialog/image-prev
 import { UploadDialog } from '../../shared/upload-dialog/upload-dialog';
 import { AuthService } from '../../core/services/auth.service';
 import { AssetsService } from '../../core/services/assets.service';
+import { LayoutService } from '../../core/services/layout.service';
 import {
   ALL_ASSET_TYPES,
   AssetModel,
+  AssetSource,
   AssetStatus,
   AssetType,
+  assetDisplayName,
   assetStatusLabelKey,
+  assetTopFolder,
   assetTypeLabelKey
 } from '../../core/models/asset.model';
 import { formatBytes } from '../../core/utils/format.util';
@@ -48,30 +52,65 @@ export class AssetList implements OnInit, OnDestroy {
   private readonly toastr = inject(ToastrService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
+  private readonly layout = inject(LayoutService);
 
   readonly AssetStatus = AssetStatus;
   readonly typeOptions = ALL_ASSET_TYPES;
-  readonly displayedColumns = ['thumbnail', 'title', 'type', 'status', 'sizeBytes', 'uploadedBy', 'actions'];
+  // Narrower screens drop the columns that matter least; on a phone the size moves under the title.
+  readonly displayedColumns = computed(() => {
+    switch (this.layout.size()) {
+      case 'handset':
+        return ['thumbnail', 'title', 'actions'];
+      case 'tablet':
+        return ['thumbnail', 'title', 'status', 'sizeBytes', 'actions'];
+      default:
+        return ['thumbnail', 'title', 'type', 'status', 'sizeBytes', 'uploadedBy', 'actions'];
+    }
+  });
+  readonly isHandset = this.layout.isHandset;
   readonly assetTypeLabelKey = assetTypeLabelKey;
   readonly assetStatusLabelKey = assetStatusLabelKey;
   readonly formatBytes = formatBytes;
+  readonly displayName = assetDisplayName;
 
   readonly assets = signal<AssetModel[]>([]);
   readonly loading = signal(false);
-  readonly selectedType = signal<AssetType | undefined>(undefined);
+  // Scores (the sheet music) are what the library is mostly used for, so the list opens on them.
+  readonly selectedType = signal<AssetType | undefined>(AssetType.Score);
   readonly searchTerm = signal('');
+  readonly selectedFolder = signal<string | undefined>(undefined);
+  // Thumbnails the browser couldn't load (e.g. the blob is gone); they fall back to the placeholder icon. Keyed by URL,
+  // so a refreshed list with a new SAS URL gets another try.
+  readonly failedThumbnails = signal<ReadonlySet<string>>(new Set());
   readonly isAdmin = this.authService.isAdmin;
 
+  // Top-level Google Drive folders (one per letter) present in the loaded list. Derived from the data rather than
+  // hard-coded, since the folder names on Drive are not fixed.
+  readonly folders = computed(() =>
+    [...new Set(this.assets().map(assetTopFolder).filter((folder): folder is string => folder !== null))].sort(
+      (a, b) => a.localeCompare(b, 'pl')
+    )
+  );
+
   readonly filteredAssets = computed(() => {
+    const folder = this.selectedFolder();
     const term = this.searchTerm().trim().toLowerCase();
-    if (!term) return this.assets();
-    return this.assets().filter(
-      (asset) => 
-        (asset.title || asset.blobName).toLowerCase().includes(term) || 
-        (asset.title || asset.blobName).toLowerCase().replace(' ', '').includes(term));
+
+    let assets = this.assets();
+    if (folder !== undefined) assets = assets.filter((asset) => assetTopFolder(asset) === folder);
+    if (!term) return assets;
+
+    return assets.filter((asset) => {
+      const name = assetDisplayName(asset).toLowerCase();
+      return name.includes(term) || name.replace(' ', '').includes(term);
+    });
   });
 
-  readonly hasPending = computed(() => this.assets().some((asset) => asset.status === AssetStatus.Pending));
+  // Google Drive assets stay Pending while their thumbnail waits for the next sync run (minutes, or longer during the
+  // first import), so they don't count here: polling every few seconds would not show anything new.
+  readonly hasPending = computed(() =>
+    this.assets().some((asset) => asset.source === AssetSource.Blob && asset.status === AssetStatus.Pending)
+  );
   // Only the "nothing to show yet" case (first load, or a type switch before any data has arrived) —
   // a background refresh of an already-populated list keeps the existing table visible instead of
   // collapsing it, which is what caused the empty-table flash.
@@ -90,13 +129,23 @@ export class AssetList implements OnInit, OnDestroy {
     this.pollSubscription?.unsubscribe();
   }
 
+  hasThumbnail(asset: AssetModel): boolean {
+    return !!asset.thumbnailUrl && !this.failedThumbnails().has(asset.thumbnailUrl);
+  }
+
+  onThumbnailError(asset: AssetModel): void {
+    const url = asset.thumbnailUrl;
+    if (!url) return;
+    this.failedThumbnails.update((failed) => new Set(failed).add(url));
+  }
+
   openThumbnailPreview(asset: AssetModel): void {
-    if (!asset.thumbnailUrl) return;
+    if (!asset.thumbnailUrl || !this.hasThumbnail(asset)) return;
 
     this.dialog.open(ImagePreviewDialog, {
-      data: { imageUrl: asset.thumbnailUrl, title: asset.title || asset.blobName },
-      maxWidth: '90vw',
-      maxHeight: '90vh'
+      data: { imageUrl: asset.thumbnailUrl, title: assetDisplayName(asset), assetId: asset.id },
+      maxWidth: '95vw',
+      maxHeight: '95vh'
     });
   }
 
@@ -112,7 +161,16 @@ export class AssetList implements OnInit, OnDestroy {
   selectType(type: AssetType | undefined): void {
     if (this.selectedType() === type) return;
     this.selectedType.set(type);
+    this.selectedFolder.set(undefined);
     this.refresh();
+  }
+
+  selectFolder(folder: string | undefined): void {
+    this.selectedFolder.set(folder);
+  }
+
+  isDriveAsset(asset: AssetModel): boolean {
+    return asset.source === AssetSource.GoogleDrive;
   }
 
   onSearchInput(event: Event): void {
@@ -131,9 +189,9 @@ export class AssetList implements OnInit, OnDestroy {
   }
 
   download(asset: AssetModel): void {
-    // The Api sets Content-Disposition: attachment on this SAS (see GetAssetDownloadSasQueryHandler),
-    // so the browser just downloads the file without navigating — no new-tab juggling needed, and
-    // nothing here is subject to popup blocking.
+    // Both kinds of URL answer with the file as an attachment (Content-Disposition on the SAS for uploads, Drive's
+    // own download link for Drive files; see GetAssetDownloadSasQueryHandler), so the browser downloads it without
+    // leaving the page, and nothing here is subject to popup blocking.
     this.assetsService.getDownloadSas(asset.id).subscribe({
       next: (url) => {
         window.location.href = url;
@@ -148,7 +206,7 @@ export class AssetList implements OnInit, OnDestroy {
         data: {
           title: this.translate.instant('assets.confirmDelete.title'),
           message: this.translate.instant('assets.confirmDelete.message', {
-            name: asset.title || asset.blobName
+            name: assetDisplayName(asset)
           })
         }
       })

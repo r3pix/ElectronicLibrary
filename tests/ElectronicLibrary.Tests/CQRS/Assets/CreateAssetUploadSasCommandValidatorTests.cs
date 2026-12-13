@@ -12,7 +12,7 @@ public class CreateAssetUploadSasCommandValidatorTests
     [Fact]
     public void Validate_WhenFileNameEmpty_HasError()
     {
-        var command = new CreateAssetUploadSasCommand { FileName = "", ContentType = "application/pdf", Type = AssetType.Score };
+        var command = new CreateAssetUploadSasCommand { FileName = "", ContentType = "application/pdf", Type = AssetType.Poster };
 
         var result = _validator.Validate(command);
 
@@ -23,7 +23,7 @@ public class CreateAssetUploadSasCommandValidatorTests
     [Fact]
     public void Validate_WhenContentTypeEmpty_HasError()
     {
-        var command = new CreateAssetUploadSasCommand { FileName = "example.pdf", ContentType = "", Type = AssetType.Score };
+        var command = new CreateAssetUploadSasCommand { FileName = "example.pdf", ContentType = "", Type = AssetType.Poster };
 
         var result = _validator.Validate(command);
 
@@ -54,11 +54,28 @@ public class CreateAssetUploadSasCommandValidatorTests
         {
             FileName = "example.pdf",
             ContentType = "application/pdf",
-            Type = AssetType.Score
+            Type = AssetType.Poster
         };
 
         var result = _validator.Validate(command);
 
         result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Validate_WhenTypeIsScore_HasError()
+    {
+        var command = new CreateAssetUploadSasCommand
+        {
+            FileName = "example.pdf",
+            ContentType = "application/pdf",
+            Type = AssetType.Score
+        };
+
+        var result = _validator.Validate(command);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e =>
+            e.ErrorCode == CreateAssetUploadSasCommandValidator.ScoresComeFromGoogleDriveErrorCode);
     }
 }

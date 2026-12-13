@@ -2,5 +2,6 @@
 // once the Api's Container Apps URL exists.
 export const environment = {
   production: true,
-  apiBaseUrl: ''
+  apiBaseUrl: '',
+  googleClientId: ''
 };

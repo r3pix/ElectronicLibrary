@@ -19,7 +19,7 @@ public class CreateAssetUploadSasCommandHandlerTests
     public async Task Handle_CreatesPendingAssetStub_AndReturnsSas()
     {
         var sas = new AssetUploadSasModel { UploadUrl = "https://blob.example/upload?sas", BlobName = "scores/abc123.pdf" };
-        _blobStorage.GetUploadSasAsync("example.pdf", AssetType.Score, Arg.Any<CancellationToken>()).Returns(sas);
+        _blobStorage.GetUploadSasAsync("example.pdf", AssetType.Poster, Arg.Any<CancellationToken>()).Returns(sas);
         _currentUser.Email.Returns("user@example.com");
 
         var handler = new CreateAssetUploadSasCommandHandler(_assets, _blobStorage, _currentUser);
@@ -27,7 +27,7 @@ public class CreateAssetUploadSasCommandHandlerTests
         {
             FileName = "example.pdf",
             ContentType = "application/pdf",
-            Type = AssetType.Score
+            Type = AssetType.Poster
         };
 
         var response = await handler.Handle(command, CancellationToken.None);
@@ -38,7 +38,7 @@ public class CreateAssetUploadSasCommandHandlerTests
             Arg.Is<Asset>(a =>
                 a != null &&
                 a.Status == AssetStatus.Pending &&
-                a.Type == AssetType.Score &&
+                a.Type == AssetType.Poster &&
                 a.BlobName == sas.BlobName &&
                 a.Title == "example.pdf" &&
                 a.UploadedBy == "user@example.com"),
@@ -57,7 +57,7 @@ public class CreateAssetUploadSasCommandHandlerTests
         {
             FileName = "example.pdf",
             ContentType = "application/pdf",
-            Type = AssetType.Score
+            Type = AssetType.Poster
         };
 
         await handler.Handle(command, CancellationToken.None);

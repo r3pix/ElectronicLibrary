@@ -12,16 +12,30 @@
   white-space: nowrap;
 }
 
+.progress-slot {
+  // Reserves the bar's height, so the image doesn't jump when the bar disappears.
+  height: 4px;
+  padding: 0 1rem 0.5rem;
+}
+
 .preview-content {
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 1rem 1rem;
 
+  // Scaled to most of the screen height rather than shown at its natural size, so a score page is readable.
   img {
-    max-width: 80vw;
-    max-height: 80vh;
+    height: min(78vh, 1000px);
+    width: auto;
+    max-width: 88vw;
     object-fit: contain;
     border-radius: 4px;
   }
+}
+
+// The thumbnail stretched to preview size, until the sharp render replaces it.
+.low-res {
+  filter: blur(1px);
+  opacity: 0.85;
 }

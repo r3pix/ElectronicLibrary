@@ -4,11 +4,14 @@ using ElectronicLibrary.Domain.Entities;
 using ElectronicLibrary.Domain.Enums;
 using ElectronicLibrary.Infrastructure.Models;
 using Microsoft.EntityFrameworkCore;
-using PDFtoImage;
 
 namespace ElectronicLibrary.Infrastructure.Services;
 
-public class AssetProcessor(IAssetRepository assets, BlobServiceClient blobServiceClient, StorageOptions options)
+public class AssetProcessor(
+    IAssetRepository assets,
+    BlobServiceClient blobServiceClient,
+    StorageOptions options,
+    IPdfPageRenderer pdfRenderer)
     : IAssetProcessor
 {
     private const string ThumbnailsPrefix = "thumbnails";
@@ -80,19 +83,9 @@ public class AssetProcessor(IAssetRepository assets, BlobServiceClient blobServi
             var sourceBlob = blobServiceClient.GetBlobContainerClient(options.ContainerName).GetBlobClient(blobName);
             await using var pdfStream = await sourceBlob.OpenReadAsync(cancellationToken: ct);
 
-            using var pngStream = new MemoryStream();
-            // PDFtoImage's [SupportedOSPlatform] list is exactly Windows/Linux/macOS — the analyzer just
-            // can't see that because this project targets net10.0, not a platform-suffixed TFM.
-#pragma warning disable CA1416
-            Conversion.SavePng(
-                pngStream,
-                pdfStream,
-                page: 0,
-                leaveOpen: false,
-                password: null,
-                options: new RenderOptions(Width: 300, WithAspectRatio: true));
-#pragma warning restore CA1416
-            pngStream.Position = 0;
+            await using var pngStream = await pdfRenderer.RenderFirstPageAsync(pdfStream, 300, RenderedImageFormat.Png, ct);
+            if (pngStream is null)
+                return null;
 
             var thumbnailBlobName = $"{ThumbnailsPrefix}/{Path.ChangeExtension(blobName[(blobName.IndexOf('/') + 1)..], ".png")}";
             var thumbnailBlob = blobServiceClient.GetBlobContainerClient(options.ContainerName).GetBlobClient(thumbnailBlobName);
@@ -100,7 +93,7 @@ public class AssetProcessor(IAssetRepository assets, BlobServiceClient blobServi
 
             return thumbnailBlobName;
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return null;
         }

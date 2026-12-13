@@ -18,4 +18,7 @@ public class AssetRepository(ApplicationDbContext context) : Repository<Asset>(c
 
         return await query.ToListAsync(ct);
     }
+
+    public async Task<List<Asset>> GetBySourceIncludingDeletedAsync(AssetSource source, CancellationToken ct = default) =>
+        await Context.Assets.IgnoreQueryFilters().Where(a => a.Source == source).ToListAsync(ct);
 }

@@ -30,6 +30,13 @@ export class AssetsService {
       .pipe(map((response) => response.result));
   }
 
+  // A large render of the first page (falls back to the thumbnail server-side when there is none yet).
+  getPreviewSas(id: string): Observable<string> {
+    return this.http
+      .get<ApiResponse<string>>(`${this.assetsUrl}/${id}/preview-sas`)
+      .pipe(map((response) => response.result));
+  }
+
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.assetsUrl}/${id}`);
   }

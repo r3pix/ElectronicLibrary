@@ -33,3 +33,9 @@ mat-dialog-content {
   // dialog content's own overflow clips the top of the "Type" label.
   padding-top: 6px;
 }
+
+.scores-hint {
+  margin-top: 0;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}

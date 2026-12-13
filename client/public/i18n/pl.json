@@ -4,26 +4,23 @@
     "assets": "Assety",
     "logout": "Wyloguj",
     "language": "Język",
-    "theme": "Przełącz tryb ciemny"
+    "theme": "Przełącz tryb ciemny",
+    "users": "Użytkownicy",
+    "menu": "Menu",
+    "login": "Zaloguj się",
+    "guest": "Gość"
   },
   "auth": {
     "login": {
       "title": "Zaloguj się",
-      "email": "Email",
-      "password": "Hasło",
-      "submit": "Zaloguj się",
-      "noAccount": "Nie masz konta? Zarejestruj się",
-      "invalidCredentials": "Nieprawidłowy email lub hasło."
-    },
-    "register": {
-      "title": "Utwórz konto",
-      "firstName": "Imię",
-      "lastName": "Nazwisko",
-      "email": "Email",
-      "password": "Hasło",
-      "submit": "Zarejestruj się",
-      "haveAccount": "Masz już konto? Zaloguj się",
-      "failed": "Rejestracja nie powiodła się."
+      "subtitle": "Użyj swojego konta Google.",
+      "failed": "Logowanie nie powiodło się. Spróbuj ponownie.",
+      "notConfigured": "Logowanie Google nie jest skonfigurowane (pusty googleClientId).",
+      "googleUnavailable": "Nie udało się załadować logowania Google. Sprawdź połączenie i spróbuj ponownie.",
+      "apiUnreachable": "Brak połączenia z serwerem. Sprawdź, czy API działa (https://localhost:7120).",
+      "continueAsGuest": "Przeglądaj jako gość",
+      "or": "lub",
+      "subtitleWithGuest": "Użyj konta Google albo przeglądaj jako gość."
     }
   },
   "assets": {
@@ -64,7 +61,10 @@
       "downloadFailed": "Nie udało się pobrać linku do pliku.",
       "deleted": "Asset usunięty.",
       "deleteFailed": "Nie udało się usunąć assetu."
-    }
+    },
+    "openOnDrive": "Otwórz na Dysku Google",
+    "allFolders": "Wszystkie",
+    "folders": "Foldery"
   },
   "upload": {
     "title": "Dodaj asset",
@@ -77,6 +77,27 @@
       "prepareFailed": "Nie udało się przygotować przesyłania.",
       "started": "Przesyłanie rozpoczęte — plik pokaże się jako Oczekuje, dopóki nie zostanie przetworzony.",
       "uploadFailed": "Nie udało się przesłać pliku do magazynu."
+    },
+    "scoresOnDrive": "Nuty dodaje się do folderu na Dysku Google. Pojawią się tutaj po najbliższej synchronizacji."
+  },
+  "noAccess": {
+    "title": "Brak dostępu",
+    "message": "Konto {{email}} nie ma dostępu do biblioteki. Poproś administratora o jego przyznanie."
+  },
+  "users": {
+    "title": "Użytkownicy",
+    "hint": "Każde konto Google dostaje rolę Czytelnik przy pierwszym logowaniu. Odznacz Czytelnika, żeby odebrać dostęp; zadziała, gdy wygaśnie token sesji użytkownika (najpóźniej po godzinie).",
+    "columns": {
+      "email": "Email",
+      "name": "Imię i nazwisko",
+      "reader": "Czytelnik",
+      "admin": "Admin"
+    },
+    "ownAdmin": "Nie możesz odebrać sobie roli Admin.",
+    "toast": {
+      "loadFailed": "Nie udało się wczytać użytkowników.",
+      "saved": "Zapisano role użytkownika {{email}}.",
+      "saveFailed": "Nie udało się zapisać ról."
     }
   }
 }
