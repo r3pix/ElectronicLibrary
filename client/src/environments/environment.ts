@@ -1,7 +1,5 @@
-// Production Api URL is not known yet (Api/SPA aren't deployed — see CLAUDE.md §9/§11); fill this in
-// once the Api's Container Apps URL exists.
 export const environment = {
   production: true,
-  apiBaseUrl: '',
-  googleClientId: ''
+  apiBaseUrl: 'https://ca-library-api.ambitiousrock-5542c382.swedencentral.azurecontainerapps.io',
+  googleClientId: '909155076739-m49cc00pj5t30d9ic2dnju1mdgssncdv.apps.googleusercontent.com'
 };
