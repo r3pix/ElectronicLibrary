@@ -6,6 +6,7 @@ using ElectronicLibrary.Infrastructure.Models;
 using ElectronicLibrary.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ElectronicLibrary.Infrastructure.Extensions;
 
@@ -41,6 +42,8 @@ public static class ServiceCollectionExtension
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IBlobStorageService, BlobStorageService>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<UserDelegationKeyProvider>();
         services.AddScoped<IAssetProcessor, AssetProcessor>();
         services.AddSingleton<IPdfPageRenderer, PdfPageRenderer>();
         services.AddHttpClient<IGoogleDriveClient, GoogleDriveClient>(client =>

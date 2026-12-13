@@ -1,0 +1,14 @@
+# Docker build context is the repo root (see src/*/Dockerfile); only the .NET sources are needed.
+**/bin
+**/obj
+**/node_modules
+**/.vs
+**/.idea
+**/*.user
+**/local.settings.json
+**/appsettings.Development.json
+.git
+client
+tests
+docs
+aspire/ElectronicLibrary.AppHost

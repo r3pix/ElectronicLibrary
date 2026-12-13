@@ -12,7 +12,8 @@ namespace ElectronicLibrary.Infrastructure.Services;
 public class BlobStorageService(
     BlobServiceClient blobServiceClient,
     StorageOptions options,
-    StorageSharedKeyCredential? sharedKeyCredential) : IBlobStorageService
+    StorageSharedKeyCredential? sharedKeyCredential,
+    UserDelegationKeyProvider userDelegationKeys) : IBlobStorageService
 {
     private static readonly TimeSpan SasLifetime = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan ClockSkewMargin = TimeSpan.FromMinutes(5);
@@ -96,8 +97,8 @@ public class BlobStorageService(
         }
         else
         {
-            var userDelegationKey = await blobServiceClient.GetUserDelegationKeyAsync(startsOn, expiresOn, ct);
-            sasQuery = sasBuilder.ToSasQueryParameters(userDelegationKey.Value, blobServiceClient.AccountName);
+            var userDelegationKey = await userDelegationKeys.GetAsync(ct);
+            sasQuery = sasBuilder.ToSasQueryParameters(userDelegationKey, blobServiceClient.AccountName);
         }
 
         // blob.Uri.ToString() (via plain interpolation) can hand back spaces un-escaped instead of
