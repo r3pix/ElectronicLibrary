@@ -16,7 +16,7 @@ public class AssetRepository(ApplicationDbContext context) : Repository<Asset>(c
         if (type.HasValue)
             query = query.Where(a => a.Type == type.Value);
 
-        return await query.ToListAsync(ct);
+        return await query.OrderBy(x => x.Title).ToListAsync(ct);
     }
 
     public async Task<List<Asset>> GetBySourceIncludingDeletedAsync(AssetSource source, CancellationToken ct = default) =>
