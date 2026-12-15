@@ -12,7 +12,7 @@ public class GetAssetsQueryHandler(IAssetRepository assets, IBlobStorageService 
     public async Task<Response<List<AssetModel>>> Handle(GetAssetsQuery request, CancellationToken ct)
     {
         var entities = await assets.GetByTypeAsync(request.Type, ct);
-        var models = mapper.Map<List<AssetModel>>(entities);
+        var models = mapper.Map<List<AssetModel>>(entities.OrderBy(x => x.Title));
 
         for (var i = 0; i < entities.Count; i++)
         {
