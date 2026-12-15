@@ -131,9 +131,12 @@ with the same opaque Identity bearer tokens as before. `POST /api/auth/refresh` 
 
 `SongList` (name, `IsPublic`, `OwnerId` = the account's id) holds scores through `SongListItem`; only `AssetType.Score` is
 accepted. The rules are in `SongListRules`: a private list exists only for its owner (404 for anyone else, admins
-included), a public one is visible to everybody who passes `CanRead`, guests too. The owner manages a list, and admins
-can also edit or delete public ones. Guests can't create lists. `SongListItem` has a query filter on both ends, so a
-song whose Drive file disappears is hidden from its lists and comes back if the sync revives the asset.
+included), a public one is visible to everybody who passes `CanRead`, guests too. Every account can edit a public list
+(`CanEdit`: songs, order, name); deleting a list and changing its visibility is for the owner, and for admins on public
+lists (`CanManage`). Guests can't create or edit lists. `SongListItem` has a query filter on both ends, so a
+song whose Drive file disappears is hidden from its lists and comes back if the sync revives the asset. Songs are shown by
+`SongListItem.Order`; new ones go to the end, and dragging rows on the list page saves the whole visible order through
+`PUT /api/songlists/changeOrder`.
 
 ### Request conventions
 

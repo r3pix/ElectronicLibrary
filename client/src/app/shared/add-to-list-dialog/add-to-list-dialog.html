@@ -17,6 +17,9 @@
           <mat-option [value]="list.id">
             <span class="option">
               <span class="name">{{ list.name }}</span>
+              @if (!list.isMine && list.ownerName) {
+                <span class="owner">{{ list.ownerName }}</span>
+              }
               <mat-icon [attr.aria-label]="(list.isPublic ? 'lists.public' : 'lists.private') | translate">
                 {{ list.isPublic ? 'public' : 'lock' }}
               </mat-icon>

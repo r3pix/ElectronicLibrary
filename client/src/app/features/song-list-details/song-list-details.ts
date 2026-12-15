@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -22,6 +23,9 @@ import { SongListDialog } from '../../shared/song-list-dialog/song-list-dialog';
 @Component({
   selector: 'app-song-list-details',
   imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -47,11 +51,15 @@ export class SongListDetails implements OnInit {
 
   readonly isHandset = inject(LayoutService).isHandset;
   readonly displayName = assetDisplayName;
-  readonly displayedColumns = ['thumbnail', 'title', 'actions'];
   readonly details = signal<SongListDetailsModel | null>(null);
   readonly list = computed(() => this.details()?.list);
   readonly assets = computed(() => this.details()?.assets ?? []);
+  readonly displayedColumns = computed(() =>
+    this.list()?.canEdit ? ['handle', 'thumbnail', 'title', 'actions'] : ['thumbnail', 'title', 'actions']
+  );
   readonly loading = signal(false);
+  // One save at a time, so an earlier order can't arrive at the API after a later one.
+  readonly savingOrder = signal(false);
   readonly failedThumbnails = signal<ReadonlySet<string>>(new Set());
 
   ngOnInit(): void {
@@ -136,6 +144,26 @@ export class SongListDetails implements OnInit {
           // list private.
           this.toastr.error(this.translate.instant('lists.toast.unavailable'));
           void this.router.navigate(['/lists']);
+        }
+      });
+  }
+
+  drop(event: CdkDragDrop<unknown>): void {
+    const details = this.details();
+    if (!details || event.previousIndex === event.currentIndex) return;
+    const assets = [...details.assets];
+    moveItemInArray(assets, event.previousIndex, event.currentIndex);
+
+    // Shown straight away and put back if saving fails.
+    this.details.set({ ...details, assets });
+    this.savingOrder.set(true);
+    this.songLists
+      .changeOrder(this.id(), assets.map((asset) => asset.id))
+      .pipe(finalize(() => this.savingOrder.set(false)))
+      .subscribe({
+        error: () => {
+          this.details.set(details);
+          this.toastr.error(this.translate.instant('lists.toast.saveFailed'));
         }
       });
   }

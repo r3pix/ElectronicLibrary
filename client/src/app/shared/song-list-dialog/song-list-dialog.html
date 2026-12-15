@@ -6,7 +6,9 @@
       <mat-label>{{ 'lists.name' | translate }}</mat-label>
       <input matInput formControlName="name" [maxlength]="nameMaxLength" autocomplete="off" />
     </mat-form-field>
-    <mat-checkbox formControlName="isPublic">{{ 'lists.makePublic' | translate }}</mat-checkbox>
+    @if (canSetVisibility) {
+      <mat-checkbox formControlName="isPublic">{{ 'lists.makePublic' | translate }}</mat-checkbox>
+    }
   </form>
 </mat-dialog-content>
 

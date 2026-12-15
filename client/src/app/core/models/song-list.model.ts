@@ -3,13 +3,16 @@ import { AssetModel } from './asset.model';
 export interface SongListModel {
   id: string;
   name: string;
-  // Public lists are visible to everyone who can browse the library, private ones only to their owner.
+  // Public lists are visible to everyone who can browse the library and editable by every account; private ones are
+  // only for their owner.
   isPublic: boolean;
   // Empty when the owner's account has no name.
   ownerName: string;
   itemCount: number;
   isMine: boolean;
-  // The owner, or an admin on a public list.
+  // Songs, their order and the name: any account on a public list, never a guest.
+  canEdit: boolean;
+  // Deleting the list and changing its visibility: the owner, or an admin on a public list.
   canManage: boolean;
   // Only meaningful when the lists were requested for an asset.
   containsAsset: boolean;

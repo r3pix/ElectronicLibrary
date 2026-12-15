@@ -1,5 +1,6 @@
 using System.Net;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.AddSongListItem;
+using ElectronicLibrary.Application.CQRS.SongLists.Commands.ChangeSongListOrder;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.CreateSongList;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.DeleteSongList;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.RemoveSongListItem;
@@ -61,5 +62,11 @@ public class SongListsController(IMediator mediator) : BaseController(mediator)
     [Authorize(Roles = AccountRoles)]
     [ProducesResponseType((int)HttpStatusCode.Accepted)]
     public async Task<ActionResult> RemoveItem([FromRoute] RemoveSongListItemCommand command) =>
+        await ExecuteCommand(async () => await _mediator.Send(command));
+
+    [HttpPut("changeOrder")]
+    [Authorize(Roles = AccountRoles)]
+    [ProducesResponseType((int)HttpStatusCode.Accepted)]
+    public async Task<ActionResult> ChangeListOrder([FromBody] ChangeSongListOrderCommand command) =>
         await ExecuteCommand(async () => await _mediator.Send(command));
 }

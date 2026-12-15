@@ -31,7 +31,7 @@ public class SongListRepositoryTests
         Name = name,
         OwnerId = owner,
         IsPublic = isPublic,
-        Items = assets.Select((a, i) => new SongListItem { Asset = a, AddedAt = DateTime.UnixEpoch.AddDays(i) }).ToList()
+        Items = assets.Select((a, i) => new SongListItem { Asset = a, Order = i, AddedAt = DateTime.UnixEpoch.AddDays(i) }).ToList()
     };
 
     private static Asset Song(string title) => new() { Id = Guid.NewGuid(), Title = title, ExternalId = title };
@@ -115,6 +115,24 @@ public class SongListRepositoryTests
         await repository.RemoveItemAsync(list.Id, first.Id);
         await repository.RemoveItemAsync(list.Id, first.Id);
         (await repository.GetAssetsAsync(list.Id)).Select(a => a.Title).Should().Equal("a second");
+    }
+
+    [Fact]
+    public async Task ChangeSongListOrderAsync_ReordersOnlyThatList_AndNewSongsGoToTheEnd()
+    {
+        await using var context = await CreateContextAsync();
+        var repository = new SongListRepository(context);
+        var (a, b, c) = (Song("a"), Song("b"), Song("c"));
+        var list = List("list", "ala", false, a, b);
+        var other = List("other", "ala", false, a, b);
+        await repository.AddRangeAsync([list, other]);
+        await new AssetRepository(context).AddAsync(c);
+
+        await repository.ChangeSongListOrderAsync(list.Id, [new(b.Id), new(a.Id), new(Guid.NewGuid())]);
+        await repository.AddItemAsync(list.Id, c.Id);
+
+        (await repository.GetAssetsAsync(list.Id)).Select(x => x.Title).Should().Equal("b", "a", "c");
+        (await repository.GetAssetsAsync(other.Id)).Select(x => x.Title).Should().Equal("a", "b");
     }
 
     [Fact]

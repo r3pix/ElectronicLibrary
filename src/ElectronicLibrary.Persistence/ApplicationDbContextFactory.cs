@@ -22,5 +22,6 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
         public string? Email => null;
         public string? UserId => null;
         public bool IsAdmin => false;
+        public bool IsGuest => false;
     }
 }

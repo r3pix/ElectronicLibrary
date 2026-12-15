@@ -11,4 +11,5 @@ public class CurrentUserService(IHttpContextAccessor httpContextAccessor) : ICur
     public string? Email => User?.FindFirstValue(ClaimTypes.Email);
     public string? UserId => User?.FindFirstValue(ClaimTypes.NameIdentifier);
     public bool IsAdmin => User?.IsInRole("Admin") ?? false;
+    public bool IsGuest => User?.IsInRole("Guest") ?? false;
 }

@@ -40,6 +40,8 @@ export class SongListDialog {
   private readonly dialogRef = inject(MatDialogRef<SongListDialog>);
   private readonly data = inject<SongListDialogData | null>(MAT_DIALOG_DATA);
   readonly list = this.data?.list;
+  // Others may rename a public list, but not take it away from everybody.
+  readonly canSetVisibility = !this.list || this.list.canManage;
   readonly addsSong = !!this.data?.assetId;
 
   readonly nameMaxLength = SONG_LIST_NAME_MAX_LENGTH;

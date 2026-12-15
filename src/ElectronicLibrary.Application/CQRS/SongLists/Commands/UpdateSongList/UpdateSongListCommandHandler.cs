@@ -8,7 +8,10 @@ public class UpdateSongListCommandHandler(ISongListRepository lists, ICurrentUse
 {
     public async Task Handle(UpdateSongListCommand request, CancellationToken ct)
     {
-        var list = await lists.GetManageableAsync(request.Id, currentUser, ct);
+        var list = await lists.GetEditableAsync(request.Id, currentUser, ct);
+        if (list.IsPublic != request.IsPublic)
+            currentUser.EnsureCanManage(list);
+
         list.Name = request.Name.Trim();
         list.IsPublic = request.IsPublic;
         await lists.UpdateAsync(list, ct);

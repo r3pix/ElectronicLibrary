@@ -18,7 +18,7 @@ export interface AddToListDialogData {
   title: string;
 }
 
-// A multi-select of the user's own lists, with those the song is already on selected. The selection is applied on save;
+// A multi-select of the lists the user can edit (their own and all public ones), with those the song is already on selected. The selection is applied on save;
 // creating a new list puts the song on it straight away.
 @Component({
   selector: 'app-add-to-list-dialog',
@@ -115,7 +115,7 @@ export class AddToListDialog implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (lists) => {
-          this.lists.set(lists.filter((list) => list.isMine));
+          this.lists.set(lists.filter((list) => list.canEdit));
           loaded?.(this.lists());
         },
         error: () => this.toastr.error(this.translate.instant('lists.toast.loadFailed'))

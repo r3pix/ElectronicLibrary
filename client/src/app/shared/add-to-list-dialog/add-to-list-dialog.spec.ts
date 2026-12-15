@@ -16,6 +16,7 @@ function list(overrides: Partial<SongListModel>): SongListModel {
     ownerName: '',
     itemCount: 1,
     isMine: true,
+    canEdit: true,
     canManage: true,
     containsAsset: false,
     ...overrides
@@ -48,11 +49,15 @@ describe('AddToListDialog', () => {
 
   beforeEach(() => vi.resetAllMocks());
 
-  it("offers only the user's own lists, even to an admin who can manage others'", () => {
-    const dialog = open([list({ id: 'mine' }), list({ id: 'other', isMine: false, isPublic: true })]);
+  it("offers the lists the user can edit, also other people's", () => {
+    const dialog = open([
+      list({ id: 'mine' }),
+      list({ id: 'public', isMine: false, isPublic: true, canManage: false }),
+      list({ id: 'read-only', isMine: false, isPublic: true, canEdit: false, canManage: false })
+    ]);
 
     expect(api.list).toHaveBeenCalledWith('song');
-    expect(dialog.lists().map((l) => l.id)).toEqual(['mine']);
+    expect(dialog.lists().map((l) => l.id)).toEqual(['mine', 'public']);
   });
 
   it('starts with the lists the song is on and saves only the differences', () => {

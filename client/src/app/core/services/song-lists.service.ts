@@ -43,6 +43,14 @@ export class SongListsService {
     return this.http.put<void>(`${this.listsUrl}/${id}/items/${assetId}`, null);
   }
 
+  // All songs of the list, in their new order.
+  changeOrder(id: string, assetIds: string[]): Observable<void> {
+    return this.http.put<void>(`${this.listsUrl}/changeOrder`, {
+      songListId: id,
+      items: assetIds.map((assetId) => ({ assetId }))
+    });
+  }
+
   removeAsset(id: string, assetId: string): Observable<void> {
     return this.http.delete<void>(`${this.listsUrl}/${id}/items/${assetId}`);
   }

@@ -50,6 +50,12 @@ describe('SongListDialog', () => {
     expect(dialogRef.close).toHaveBeenCalledWith('1');
   });
 
+  it.each([true, false])('shows the visibility only to those who can manage the list (%s)', (canManage) => {
+    expect(open({ list: { id: '1', name: 'Koncert', isPublic: true, canManage } as SongListModel }).canSetVisibility).toBe(
+      canManage
+    );
+  });
+
   it('does not save without a name, and stays open when saving fails', () => {
     const dialog = open(null);
     dialog.form.setValue({ name: '   ', isPublic: false });

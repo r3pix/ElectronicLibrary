@@ -11,7 +11,7 @@ public class AddSongListItemCommandHandler(
 {
     public async Task Handle(AddSongListItemCommand request, CancellationToken ct)
     {
-        await lists.GetManageableAsync(request.Id, currentUser, ct);
+        await lists.GetEditableAsync(request.Id, currentUser, ct);
         await assets.EnsureScoreAsync(request.AssetId, ct);
         await lists.AddItemAsync(request.Id, request.AssetId, ct);
     }

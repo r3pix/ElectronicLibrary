@@ -160,18 +160,45 @@ namespace ElectronicLibrary.Persistence.Migrations
 
             modelBuilder.Entity("ElectronicLibrary.Domain.Entities.SongListItem", b =>
                 {
-                    b.Property<Guid>("SongListId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("AssetId")
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("AddedAt")
                         .HasColumnType("datetime2");
 
-                    b.HasKey("SongListId", "AssetId");
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreateEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LMDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LMEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SongListId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
 
                     b.HasIndex("AssetId");
+
+                    b.HasIndex("SongListId", "AssetId")
+                        .IsUnique();
 
                     b.ToTable("SongListItems", (string)null);
                 });

@@ -8,7 +8,7 @@ public class RemoveSongListItemCommandHandler(ISongListRepository lists, ICurren
 {
     public async Task Handle(RemoveSongListItemCommand request, CancellationToken ct)
     {
-        await lists.GetManageableAsync(request.Id, currentUser, ct);
+        await lists.GetEditableAsync(request.Id, currentUser, ct);
         await lists.RemoveItemAsync(request.Id, request.AssetId, ct);
     }
 }

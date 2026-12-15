@@ -1,5 +1,6 @@
 using AutoMapper;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.AddSongListItem;
+using ElectronicLibrary.Application.CQRS.SongLists.Commands.ChangeSongListOrder;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.CreateSongList;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.DeleteSongList;
 using ElectronicLibrary.Application.CQRS.SongLists.Commands.RemoveSongListItem;
@@ -58,6 +59,8 @@ public class SongListHandlersTests
             .Handle(new AddSongListItemCommand { Id = listId, AssetId = assetId }, Ct),
         "remove" => new RemoveSongListItemCommandHandler(_lists, _user)
             .Handle(new RemoveSongListItemCommand { Id = listId, AssetId = assetId }, Ct),
+        "order" => new ChangeSongListOrderCommandHandler(_lists, _user)
+            .Handle(new ChangeSongListOrderCommand { SongListId = listId, Items = [new(assetId)] }, Ct),
         _ => throw new ArgumentOutOfRangeException(nameof(command))
     };
 
@@ -67,10 +70,11 @@ public class SongListHandlersTests
         await _lists.DidNotReceiveWithAnyArgs().DeleteAsync(default!, default);
         await _lists.DidNotReceiveWithAnyArgs().AddItemAsync(default, default, default);
         await _lists.DidNotReceiveWithAnyArgs().RemoveItemAsync(default, default, default);
+        await _lists.DidNotReceiveWithAnyArgs().ChangeSongListOrderAsync(default, default!, default);
     }
 
     [Theory]
-    [InlineData("update"), InlineData("delete"), InlineData("add"), InlineData("remove")]
+    [InlineData("update"), InlineData("delete"), InlineData("add"), InlineData("remove"), InlineData("order")]
     public async Task Change_OthersPrivateList_IsNotFound_EvenForAdmin(string command)
     {
         _user.IsAdmin.Returns(true);
@@ -81,10 +85,53 @@ public class SongListHandlersTests
         await ShouldNotHaveChangedAnythingAsync();
     }
 
-    [Theory]
-    [InlineData("update"), InlineData("delete"), InlineData("add"), InlineData("remove")]
-    public async Task Change_OthersPublicList_IsForbidden(string command)
+    [Fact]
+    public async Task Edit_OthersPublicList_IsAllowedForEveryAccount()
     {
+        var list = Stored("jan", isPublic: true);
+        var asset = StoredAsset();
+
+        foreach (var command in new[] { "update", "add", "order", "remove" })
+            await RunAsync(command, list.Id, asset.Id);
+
+        list.Name.Should().Be("New");
+        list.OwnerId.Should().Be("jan");
+        await _lists.Received(1).UpdateAsync(list, Arg.Any<CancellationToken>());
+        await _lists.Received(1).AddItemAsync(list.Id, asset.Id, Arg.Any<CancellationToken>());
+        await _lists.Received(1).ChangeSongListOrderAsync(
+            list.Id, Arg.Any<ChangeSongListOrderItem[]>(), Arg.Any<CancellationToken>());
+        await _lists.Received(1).RemoveItemAsync(list.Id, asset.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Delete_OthersPublicList_IsForbidden()
+    {
+        var list = Stored("jan", isPublic: true);
+
+        await FluentActions.Awaiting(() => RunAsync("delete", list.Id, Guid.Empty))
+            .Should().ThrowAsync<ForbiddenException>();
+        await ShouldNotHaveChangedAnythingAsync();
+    }
+
+    [Fact]
+    public async Task Update_MakingOthersPublicListPrivate_IsForbidden()
+    {
+        var list = Stored("jan", isPublic: true);
+        var command = new UpdateSongListCommand { Id = list.Id, Name = "New", IsPublic = false };
+
+        await FluentActions.Awaiting(() => new UpdateSongListCommandHandler(_lists, _user).Handle(command, Ct))
+            .Should().ThrowAsync<ForbiddenException>();
+        list.Name.Should().Be("Old");
+        list.IsPublic.Should().BeTrue();
+        await ShouldNotHaveChangedAnythingAsync();
+    }
+
+    [Theory]
+    [InlineData("update"), InlineData("delete"), InlineData("add"), InlineData("remove"), InlineData("order")]
+    public async Task Change_PublicList_IsForbiddenForGuests(string command)
+    {
+        _user.UserId.Returns("guest-1");
+        _user.IsGuest.Returns(true);
         var list = Stored("jan", isPublic: true);
 
         await FluentActions.Awaiting(() => RunAsync(command, list.Id, StoredAsset().Id))
@@ -101,7 +148,7 @@ public class SongListHandlersTests
         var list = Stored(owner, isPublic);
         var asset = StoredAsset();
 
-        foreach (var command in new[] { "update", "add", "remove", "delete" })
+        foreach (var command in new[] { "update", "add", "order", "remove", "delete" })
             await RunAsync(command, list.Id, asset.Id);
 
         list.Name.Should().Be("New");
@@ -109,6 +156,8 @@ public class SongListHandlersTests
         list.OwnerId.Should().Be(owner);
         await _lists.Received(1).UpdateAsync(list, Arg.Any<CancellationToken>());
         await _lists.Received(1).AddItemAsync(list.Id, asset.Id, Arg.Any<CancellationToken>());
+        await _lists.Received(1).ChangeSongListOrderAsync(
+            list.Id, Arg.Is<ChangeSongListOrderItem[]>(i => i.Single().AssetId == asset.Id), Arg.Any<CancellationToken>());
         await _lists.Received(1).RemoveItemAsync(list.Id, asset.Id, Arg.Any<CancellationToken>());
         await _lists.Received(1).DeleteAsync(list, Arg.Any<CancellationToken>());
     }
@@ -149,7 +198,7 @@ public class SongListHandlersTests
     }
 
     [Fact]
-    public async Task GetAll_TellsWhichListsAreMineAndWhichICanManage()
+    public async Task GetAll_TellsWhichListsAreMine_AndWhichICanEditAndManage()
     {
         _lists.GetVisibleAsync("ala", null, Arg.Any<CancellationToken>()).Returns([
             new SongListInfo(Guid.NewGuid(), "Mine", false, "ala", "Ala", 0, false),
@@ -158,11 +207,24 @@ public class SongListHandlersTests
         var handler = new GetSongListsQueryHandler(_lists, _user);
 
         var asUser = (await handler.Handle(new GetSongListsQuery(), Ct)).Result;
-        asUser.Select(l => (l.IsMine, l.CanManage)).Should().Equal((true, true), (false, false));
+        asUser.Select(l => (l.IsMine, l.CanEdit, l.CanManage)).Should().Equal((true, true, true), (false, true, false));
 
         _user.IsAdmin.Returns(true);
         var asAdmin = (await handler.Handle(new GetSongListsQuery(), Ct)).Result;
-        asAdmin.Select(l => (l.IsMine, l.CanManage)).Should().Equal((true, true), (false, true));
+        asAdmin.Select(l => (l.IsMine, l.CanEdit, l.CanManage)).Should().Equal((true, true, true), (false, true, true));
+    }
+
+    [Fact]
+    public async Task GetAll_LetsAGuestEditNothing()
+    {
+        _user.UserId.Returns("guest-1");
+        _user.IsGuest.Returns(true);
+        _lists.GetVisibleAsync("guest-1", null, Arg.Any<CancellationToken>())
+            .Returns([new SongListInfo(Guid.NewGuid(), "Public", true, "jan", "Jan", 0, false)]);
+
+        var lists = (await new GetSongListsQueryHandler(_lists, _user).Handle(new GetSongListsQuery(), Ct)).Result;
+
+        lists.Select(l => (l.IsMine, l.CanEdit, l.CanManage)).Should().Equal((false, false, false));
     }
 
     [Fact]

@@ -38,6 +38,17 @@ describe('SongListsService', () => {
     expect(id).toBe('new');
   });
 
+  it('changeOrder() sends the songs in their new order', () => {
+    service.changeOrder('l', ['b', 'a']).subscribe();
+
+    const req = httpMock.expectOne({ method: 'PUT', url: `${listsUrl}/changeOrder` });
+    expect(req.request.body).toEqual({
+      songListId: 'l',
+      items: [{ assetId: 'b' }, { assetId: 'a' }]
+    });
+    req.flush(null);
+  });
+
   it('addAsset() and removeAsset() use the item url', () => {
     service.addAsset('l', 'a').subscribe();
     httpMock.expectOne({ method: 'PUT', url: `${listsUrl}/l/items/a` }).flush(null);

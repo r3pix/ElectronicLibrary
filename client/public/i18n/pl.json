@@ -120,7 +120,7 @@
     "delete": "Usuń listę",
     "remove": "Usuń z listy",
     "name": "Nazwa listy",
-    "makePublic": "Publiczna (widoczna dla wszystkich)",
+    "makePublic": "Publiczna (widzą ją wszyscy, edytuje każdy zalogowany)",
     "create": "Utwórz",
     "createAndAdd": "Utwórz i dodaj",
     "save": "Zapisz",

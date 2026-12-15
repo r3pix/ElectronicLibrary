@@ -120,7 +120,7 @@
     "delete": "Delete list",
     "remove": "Remove from list",
     "name": "List name",
-    "makePublic": "Public (visible to everyone)",
+    "makePublic": "Public (everyone can see it, anyone signed in can edit it)",
     "create": "Create",
     "createAndAdd": "Create and add",
     "save": "Save",
