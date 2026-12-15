@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 -8.9 70 70">
+  <style>
+    path { fill: #ca2230; }
+    /* The browser's own theme, since the tab is drawn by the browser. */
+    @media (prefers-color-scheme: dark) { path { fill: #fff; } }
+  </style>
+  <path d="M11 10.3H30A10.5 10.5 0 0 1 30 31.3H21.4V44.2H11Z
+    M38.3 8H47.2L42.7 12.7Z
+    M55.5 10.3H66V18.5H61.4A3.8 3.8 0 0 0 57.6 22.3V33.6A10.6 10.6 0 0 1 47 44.2H28V35.8H30A15 15 0 0 0 45 20.8A10.5 10.5 0 0 1 55.5 10.3Z
+    M62 23.2H67V29.8L72.4 20.9H75.8L70.4 30.3H73.3L78.6 44.2H71.2L67 34.6V44.2H62Z"/>
+</svg>
