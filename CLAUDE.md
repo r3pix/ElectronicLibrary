@@ -95,11 +95,13 @@ managed identity may not change account settings, so CORS is set with `az storag
 
 ### Deployment
 
-Azure Container Apps for the API and Functions (images from ACR, tagged with the commit SHA), Static Web Apps for the
+Azure Container Apps for the API and Functions (images from ACR, tagged with the version), Static Web Apps for the
 SPA, Azure SQL (free offer) and one user-assigned managed identity for everything. Plan: `docs/plans/azure-deployment.md`;
 manual steps: `docs/setup/azure-reczny-deploy.md`. Images are built from the repo root with
 `src/ElectronicLibrary.Api/Dockerfile` and `src/ElectronicLibrary.Functions/Dockerfile` (`docker buildx build
---platform linux/amd64`, cross-published, so they build natively on Apple Silicon). `client/public/staticwebapp.config.json`
+--platform linux/amd64`, cross-published, so they build natively on Apple Silicon). A release is a git tag `vX.Y.Z` on a
+commit; `scripts/push-images.sh` builds both images from it and pushes them as `X.Y.Z` (the commit is in the image
+labels). `client/public/staticwebapp.config.json`
 makes deep links work on Static Web Apps.
 
 ### Sign-in and roles

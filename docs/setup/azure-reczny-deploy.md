@@ -43,7 +43,7 @@ ENV=cae-elib
 API_APP=ca-elib-api
 FN_APP=ca-elib-functions
 SWA=swa-elib
-TAG=$(git rev-parse --short HEAD)
+TAG=1.0.0                         # wersja obrazów, patrz krok 6
 ```
 
 ## 2. Grupa zasobów, tożsamość i rejestr obrazów
@@ -165,20 +165,30 @@ SWA_HOST=$(az staticwebapp show -n $SWA -g $RG --query defaultHostname -o tsv); 
 
 ## 6. Obrazy: budowanie i wypychanie
 
-Tag to skrócony SHA commita (`$TAG`), więc każde wdrożenie ma swój obraz i da się do niego wrócić. Najpierw zacommituj
-zmiany, żeby tag odpowiadał temu, co jest w obrazie.
+Każde wdrożenie ma numer wersji `GŁÓWNA.MNIEJSZA.POPRAWKA`, np. `1.1.0`:
+
+- **poprawka** (`1.1.0` → `1.1.1`): naprawa błędu, bez nowych funkcji;
+- **mniejsza** (`1.1.0` → `1.2.0`): nowa funkcja;
+- **główna** (`1.1.0` → `2.0.0`): duża zmiana, np. taka, po której starsza wersja nie zadziała z bazą.
+
+Numer nadaje się commitowi jako tag gita, a skrypt odczytuje go i tak samo oznacza oba obrazy. Najpierw zacommituj
+zmiany, potem:
 
 ```bash
-az acr login -n $ACR
+git tag v1.0.0
 ```
 
 ```bash
-docker buildx build --platform linux/amd64 -f src/ElectronicLibrary.Api/Dockerfile -t $ACR.azurecr.io/elib-api:$TAG --push .
+git push origin v1.0.0
 ```
 
 ```bash
-docker buildx build --platform linux/amd64 -f src/ElectronicLibrary.Functions/Dockerfile -t $ACR.azurecr.io/elib-functions:$TAG --push .
+ACR=$ACR scripts/push-images.sh
 ```
+
+Skrypt loguje się do rejestru, buduje oba obrazy i je wypycha. Nie zadziała, jeśli są niezacommitowane zmiany albo
+commit nie ma tagu, i nigdy nie nadpisuje wersji, która już jest w rejestrze. Z którego commita powstał obraz, pokaże
+`git show v1.0.0`.
 
 > Mac z procesorem Apple buduje obrazy `linux/amd64`, bo na takich maszynach działa ACA. Dockerfile kompiluje kod
 > natywnie, więc nie trwa to dłużej niż zwykle.
@@ -287,13 +297,8 @@ miniatur i podglądów idzie po 100 plików na przebieg co 15 minut, więc trwa 
 
 ## 9. Kolejne wersje i powrót do poprzedniej
 
-Nowa wersja to nowy commit, a więc nowy tag:
-
-```bash
-TAG=$(git rev-parse --short HEAD)
-```
-
-Zbuduj i wypchnij obrazy jak w kroku 6, potem podmień je w aplikacjach:
+Nadaj commitowi nowy numer oraz zbuduj i wypchnij obrazy jak w kroku 6, potem podmień je w aplikacjach
+(`TAG` to nowy numer, np. `TAG=1.1.0`):
 
 ```bash
 az containerapp update -n $API_APP -g $RG --image $ACR.azurecr.io/elib-api:$TAG

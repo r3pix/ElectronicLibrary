@@ -4,7 +4,7 @@
 
 Everything runs locally under Aspire today. This plan puts it on Azure in two phases: first by hand, with `az` commands
 (`docs/setup/azure-reczny-deploy.md`), to learn what each piece needs; then the same thing as Bicep plus a GitHub
-Actions pipeline. Images go through our own Azure Container Registry and are tagged with the commit SHA.
+Actions pipeline. Images go through our own Azure Container Registry and are tagged with a version (`1.1.0`).
 
 **Decisions made:**
 - **API** and **Functions** run as Azure Container Apps (ACA), from images in ACR.
@@ -88,7 +88,7 @@ Step by step in `docs/setup/azure-reczny-deploy.md`. In short:
 3. SQL server with Microsoft Entra-only authentication (you as admin), free-offer database, the identity as a database
    user with `db_owner` (the API applies EF migrations at startup).
 4. Container Apps environment (creates its Log Analytics workspace), Static Web App.
-5. Build and push both images with tag = short commit SHA.
+5. Tag the commit (`v1.1.0`), then build and push both images with `scripts/push-images.sh`.
 6. Create both container apps with their settings and secrets (below).
 7. Build and deploy the SPA; add its origin to Storage CORS, the API's `Cors:AllowedOrigins` and the Google OAuth
    client's JavaScript origins.
@@ -122,8 +122,10 @@ Functions (`ca-elib-functions`, no ingress, exactly 1 replica, 0.5 vCPU / 1 GiB 
 
 ### Updating and rolling back
 
-A new image tag per commit; `az containerapp update --image …:<sha>` creates a new revision. Rolling back is updating
-to the previous tag (single revision mode). Tags are never reused and `latest` is not deployed.
+A release is a git tag `vMAJOR.MINOR.PATCH`; both images get the same version (`1.1.0`), and their
+`org.opencontainers.image.revision` label holds the commit. `az containerapp update --image …:1.1.0` creates a new
+revision. Rolling back is updating to the previous version (single revision mode). Versions are never reused and `latest`
+is not deployed.
 
 ## 2. Phase 2: automation
 
@@ -134,7 +136,7 @@ to the previous tag (single revision mode). Tags are never reused and `latest` i
 2. **GitHub Actions**, authenticated to Azure with OIDC (a federated credential on an app registration with
    `AcrPush` on the registry and `Contributor` on the resource group; no secrets in the repo):
    - on pull requests: build and test (`dotnet test`, `ng test`);
-   - on `master`: build both images, tag with `${{ github.sha }}`, push to ACR, `az containerapp update` both apps,
+   - on a `v*` tag: build both images, tag them with the version, push to ACR, `az containerapp update` both apps,
      build the SPA and deploy it with the Static Web Apps deployment token (a GitHub secret);
    - infrastructure (`infra/**` changes): `az deployment group what-if`, then `create` after approval.
 3. Optional: a custom domain on Static Web Apps (free certificate), and min replicas 1 for the API if the cold start
