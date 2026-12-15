@@ -174,7 +174,8 @@ Angular 22 with lazy-loaded routes, organized as `core/` (services, guards, inte
 - Auth uses opaque Identity tokens kept in `localStorage`, obtained by exchanging a Google ID token
   (`GoogleIdentityService` loads Google's script and renders its button). `authInterceptor` adds the bearer token only to API URLs and
   shares one in-flight refresh across concurrent 401s through module-level state.
-- `provideAppInitializer` loads the current user before guards run.
+- `provideAppInitializer` loads the current user before guards run. Until then (seconds, when the API has scaled to zero)
+  the static loading screen in `index.html` is shown; it has its own texts, since translations aren't loaded yet.
 - UI strings go through `ngx-translate`; add keys to both `client/public/i18n/en.json` and `pl.json`.
 - Responsive breakpoints: phones below 600px, tablets up to 1024px. `LayoutService` exposes them to templates (table
   columns, the toolbar's mobile menu); pure styling uses the same widths in SCSS media queries.
