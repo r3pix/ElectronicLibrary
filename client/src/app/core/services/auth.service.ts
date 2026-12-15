@@ -43,6 +43,8 @@ export class AuthService {
     return roles.includes(READER_ROLE) || roles.includes(ADMIN_ROLE) || (roles.includes(GUEST_ROLE) && this.allowGuests());
   });
   readonly canBrowse = computed(() => this.isAuthenticated() && this.hasAccess());
+  // Song lists belong to an account, so guests can only look at the public ones.
+  readonly canOwnLists = computed(() => this.canBrowse() && !this.isGuest());
 
   loadConfig(): Observable<AuthConfigModel> {
     return this.http

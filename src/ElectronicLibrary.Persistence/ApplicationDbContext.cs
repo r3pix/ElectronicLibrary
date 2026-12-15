@@ -13,6 +13,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 {
     private readonly string AzureFunctionAuditName = "Azure Function";
     public DbSet<Asset> Assets => Set<Asset>();
+    public DbSet<SongList> SongLists => Set<SongList>();
+    public DbSet<SongListItem> SongListItems => Set<SongListItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,0 +1,7 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  // Room for the outline field's floating label.
+  padding-top: 6px;
+}

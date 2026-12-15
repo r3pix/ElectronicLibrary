@@ -1,0 +1,56 @@
+<h2 mat-dialog-title>{{ 'lists.addToList' | translate }}</h2>
+
+<mat-dialog-content>
+  <p class="song">{{ data.title }}</p>
+
+  @if (loading() && lists().length === 0) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+
+  @if (lists().length > 0) {
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="lists">
+      <mat-label>{{ 'lists.choose' | translate }}</mat-label>
+      <mat-select multiple [value]="selected()" [disabled]="saving()" (selectionChange)="selected.set($event.value)">
+        <!-- Without it the field would repeat the icons and counts of the options. -->
+        <mat-select-trigger>{{ selectedNames() }}</mat-select-trigger>
+        @for (list of lists(); track list.id) {
+          <mat-option [value]="list.id">
+            <span class="option">
+              <span class="name">{{ list.name }}</span>
+              <mat-icon [attr.aria-label]="(list.isPublic ? 'lists.public' : 'lists.private') | translate">
+                {{ list.isPublic ? 'public' : 'lock' }}
+              </mat-icon>
+              <span class="count">{{ 'lists.songCount' | translate: { count: list.itemCount } }}</span>
+            </span>
+          </mat-option>
+        }
+      </mat-select>
+      <button
+        mat-icon-button
+        matSuffix
+        type="button"
+        (click)="openCreateDialog($event)"
+        [disabled]="saving()"
+        [matTooltip]="'lists.new' | translate"
+        [attr.aria-label]="'lists.new' | translate"
+      >
+        <mat-icon>add</mat-icon>
+      </button>
+    </mat-form-field>
+  } @else if (!loading()) {
+    <p>{{ 'lists.noneMine' | translate }}</p>
+    <button mat-stroked-button type="button" (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      {{ 'lists.new' | translate }}
+    </button>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>{{ 'lists.close' | translate }}</button>
+  @if (lists().length > 0) {
+    <button mat-flat-button type="button" (click)="save()" [disabled]="!changed() || saving()">
+      {{ 'lists.save' | translate }}
+    </button>
+  }
+</mat-dialog-actions>

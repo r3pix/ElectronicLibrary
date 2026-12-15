@@ -1,5 +1,5 @@
 <div class="page">
-  <nav class="sidebar">
+  <!-- <nav class="sidebar">
     <button type="button" class="sidebar-item" [class.active]="selectedType() === undefined" (click)="selectType(undefined)">
       {{ 'assets.all' | translate }}
     </button>
@@ -13,7 +13,7 @@
         {{ option.labelKey | translate }}
       </button>
     }
-  </nav>
+  </nav> -->
 
   <div class="content">
     <div class="toolbar-row">
@@ -156,30 +156,53 @@
             >
               <mat-icon>download</mat-icon>
             </button>
-            @if (isDriveAsset(asset)) {
-              <!-- A plain link: opening a tab from the click itself (not from an async callback) avoids popup
-                   blocking. -->
-              <a
-                mat-icon-button
-                [href]="asset.externalUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                [matTooltip]="'assets.openOnDrive' | translate"
-                [attr.aria-label]="'assets.openOnDrive' | translate"
-              >
-                <mat-icon>open_in_new</mat-icon>
-              </a>
-            }
-            <!-- Drive is the source of truth for Drive assets: the next sync would restore a row deleted here. -->
-            @if (isAdmin() && !isDriveAsset(asset)) {
-              <button
-                mat-icon-button
-                color="warn"
-                (click)="confirmDelete(asset)"
-                [matTooltip]="'assets.delete' | translate"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
+            @if (isHandset()) {
+              <!-- A phone has no room for every button: the rest goes into one menu (below the table). -->
+              @if (hasMoreActions(asset)) {
+                <button
+                  mat-icon-button
+                  [matMenuTriggerFor]="rowMenu"
+                  [matMenuTriggerData]="{ asset }"
+                  [attr.aria-label]="'assets.more' | translate"
+                >
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+              }
+            } @else {
+              @if (canAddToList(asset)) {
+                <button
+                  mat-icon-button
+                  (click)="openAddToListDialog(asset)"
+                  [matTooltip]="'lists.addToList' | translate"
+                  [attr.aria-label]="'lists.addToList' | translate"
+                >
+                  <mat-icon>playlist_add</mat-icon>
+                </button>
+              }
+              @if (isDriveAsset(asset)) {
+                <!-- A plain link: opening a tab from the click itself (not from an async callback) avoids popup
+                     blocking. -->
+                <a
+                  mat-icon-button
+                  [href]="asset.externalUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [matTooltip]="'assets.openOnDrive' | translate"
+                  [attr.aria-label]="'assets.openOnDrive' | translate"
+                >
+                  <mat-icon>open_in_new</mat-icon>
+                </a>
+              }
+              @if (canDelete(asset)) {
+                <button
+                  mat-icon-button
+                  color="warn"
+                  (click)="confirmDelete(asset)"
+                  [matTooltip]="'assets.delete' | translate"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
             }
           </td>
         </ng-container>
@@ -188,6 +211,29 @@
         <tr mat-row *matRowDef="let row; columns: displayedColumns()"></tr>
       </table>
       }
+
+      <mat-menu #rowMenu="matMenu" xPosition="before">
+        <ng-template matMenuContent let-asset="asset">
+          @if (canAddToList(asset)) {
+            <button mat-menu-item (click)="openAddToListDialog(asset)">
+              <mat-icon>playlist_add</mat-icon>
+              <span>{{ 'lists.addToList' | translate }}</span>
+            </button>
+          }
+          @if (isDriveAsset(asset)) {
+            <a mat-menu-item [href]="asset.externalUrl" target="_blank" rel="noopener noreferrer">
+              <mat-icon>open_in_new</mat-icon>
+              <span>{{ 'assets.openOnDrive' | translate }}</span>
+            </a>
+          }
+          @if (canDelete(asset)) {
+            <button mat-menu-item (click)="confirmDelete(asset)">
+              <mat-icon>delete</mat-icon>
+              <span>{{ 'assets.delete' | translate }}</span>
+            </button>
+          }
+        </ng-template>
+      </mat-menu>
     }
   </div>
 </div>

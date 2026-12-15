@@ -1,0 +1,41 @@
+.song {
+  margin-top: 0;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.lists {
+  width: 100%;
+  // Room for the outline field's floating label.
+  margin: 6px 0 0.5rem;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .name {
+    overflow-wrap: anywhere;
+  }
+
+  mat-icon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    font-size: 18px;
+    opacity: 0.6;
+  }
+
+  .count {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    opacity: 0.6;
+  }
+}
+
+// A button's touch target is taller than the button; without this it makes the content scroll by a few pixels.
+mat-dialog-content > :last-child {
+  margin-bottom: 4px;
+}

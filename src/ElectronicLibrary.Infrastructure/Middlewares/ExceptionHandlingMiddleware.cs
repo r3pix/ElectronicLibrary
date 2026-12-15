@@ -1,4 +1,5 @@
 using System.Net;
+using ElectronicLibrary.Application.Exceptions;
 using ElectronicLibrary.Domain.Models;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
@@ -21,6 +22,10 @@ public class ExceptionHandlingMiddleware(RequestDelegate next)
         catch (KeyNotFoundException ex)
         {
             await WriteResponseAsync(context, HttpStatusCode.NotFound, ex.Message);
+        }
+        catch (ForbiddenException ex)
+        {
+            await WriteResponseAsync(context, HttpStatusCode.Forbidden, ex.Message);
         }
         catch (Exception ex)
         {

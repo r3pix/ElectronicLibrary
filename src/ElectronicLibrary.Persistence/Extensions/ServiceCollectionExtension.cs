@@ -28,6 +28,7 @@ public static class ServiceCollectionExtension
 
         services.AddTransient(typeof(IRepository<>), typeof(Repository<>));
         services.AddScoped<IAssetRepository, AssetRepository>();
+        services.AddScoped<ISongListRepository, SongListRepository>();
 
         return services;
     }

@@ -8,7 +8,9 @@
     "users": "Users",
     "menu": "Menu",
     "login": "Sign in",
-    "guest": "Guest"
+    "guest": "Guest",
+    "lists": "Lists",
+    "songs": "Scores"
   },
   "auth": {
     "login": {
@@ -27,7 +29,7 @@
     "allAssets": "All Assets",
     "all": "All",
     "types": {
-      "0": "Score",
+      "0": "Scores",
       "1": "Diploma",
       "2": "Poster",
       "3": "Recording"
@@ -64,7 +66,8 @@
     },
     "openOnDrive": "Open on Google Drive",
     "allFolders": "All",
-    "folders": "Folders"
+    "folders": "Folders",
+    "more": "More"
   },
   "upload": {
     "title": "Upload asset",
@@ -99,5 +102,43 @@
       "saved": "Roles of {{email}} saved.",
       "saveFailed": "Failed to save the roles."
     }
+  },
+  "lists": {
+    "title": "Song lists",
+    "mine": "My lists",
+    "publicLists": "Public lists",
+    "noneMine": "You have no lists yet.",
+    "nonePublic": "Nobody has shared a public list yet.",
+    "othersPublic": "Other people's public lists",
+    "noneOthers": "Nobody else has shared a public list yet.",
+    "emptyList": "This list is empty. Add songs from the main library page.",
+    "songCount": "Songs: {{count}}",
+    "public": "Public",
+    "private": "Private",
+    "new": "New list",
+    "edit": "Edit list",
+    "delete": "Delete list",
+    "remove": "Remove from list",
+    "name": "List name",
+    "makePublic": "Public (visible to everyone)",
+    "create": "Create",
+    "createAndAdd": "Create and add",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "addToList": "Add to list",
+    "confirmDelete": {
+      "title": "Delete list",
+      "message": "Delete the list \"{{name}}\"? The songs stay in the library."
+    },
+    "toast": {
+      "loadFailed": "Failed to load the lists.",
+      "unavailable": "This list doesn't exist or you have no access to it.",
+      "removed": "Removed from “{{name}}”.",
+      "deleted": "List deleted.",
+      "saveFailed": "Failed to save the changes.",
+      "saved": "Lists saved for this song."
+    },
+    "choose": "Choose lists"
   }
 }

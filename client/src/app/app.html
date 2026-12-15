@@ -18,6 +18,10 @@
           <mat-icon>library_music</mat-icon>
           <span>{{ 'app.assets' | translate }}</span>
         </a>
+        <a mat-menu-item routerLink="/lists">
+          <mat-icon>queue_music</mat-icon>
+          <span>{{ 'app.lists' | translate }}</span>
+        </a>
         @if (authService.isAdmin()) {
           <a mat-menu-item routerLink="/admin/users">
             <mat-icon>group</mat-icon>
@@ -35,7 +39,9 @@
         </button>
       </mat-menu>
     } @else {
-      <a mat-button routerLink="/">{{ 'app.assets' | translate }}</a>
+      <!-- <a mat-button routerLink="/">{{ 'app.assets' | translate }}</a> -->
+      <a mat-button routerLink="/">{{ 'app.songs' | translate }}</a>
+      <a mat-button routerLink="/lists">{{ 'app.lists' | translate }}</a>
       @if (authService.isAdmin()) {
         <a mat-button routerLink="/admin/users">{{ 'app.users' | translate }}</a>
       }

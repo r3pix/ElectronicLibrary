@@ -1,0 +1,142 @@
+<a mat-button routerLink="/lists" class="back">
+  <mat-icon>arrow_back</mat-icon>
+  {{ 'lists.title' | translate }}
+</a>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (list(); as list) {
+  <div class="toolbar-row">
+    <div class="heading">
+      <h1>{{ list.name }}</h1>
+      <div class="meta">
+        <mat-icon>{{ list.isPublic ? 'public' : 'lock' }}</mat-icon>
+        {{ (list.isPublic ? 'lists.public' : 'lists.private') | translate }}
+        · {{ 'lists.songCount' | translate: { count: list.itemCount } }}
+        @if (!list.isMine && list.ownerName) {
+          · {{ list.ownerName }}
+        }
+      </div>
+    </div>
+    @if (list.canManage) {
+      <button
+        mat-icon-button
+        (click)="openEditDialog()"
+        [matTooltip]="'lists.edit' | translate"
+        [attr.aria-label]="'lists.edit' | translate"
+      >
+        <mat-icon>edit</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        (click)="confirmDelete()"
+        [matTooltip]="'lists.delete' | translate"
+        [attr.aria-label]="'lists.delete' | translate"
+      >
+        <mat-icon>delete</mat-icon>
+      </button>
+    }
+  </div>
+
+  @if (assets().length === 0) {
+    <p class="empty">{{ 'lists.emptyList' | translate }}</p>
+  } @else {
+    <table mat-table [dataSource]="assets()" class="songs-table">
+      <ng-container matColumnDef="thumbnail">
+        <td mat-cell *matCellDef="let asset" class="thumbnail-cell">
+          @if (hasThumbnail(asset)) {
+            <img
+              [src]="asset.thumbnailUrl"
+              [alt]="displayName(asset)"
+              class="thumbnail"
+              loading="lazy"
+              (error)="onThumbnailError(asset)"
+              (click)="openPreview(asset)"
+            />
+          } @else {
+            <mat-icon class="thumbnail-placeholder">description</mat-icon>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="title">
+        <td mat-cell *matCellDef="let asset" class="title-cell">
+          {{ displayName(asset) }}
+          @if (asset.folder) {
+            <div class="folder">{{ asset.folder }}</div>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <td mat-cell *matCellDef="let asset" class="actions-cell">
+          <button
+            mat-icon-button
+            (click)="download(asset)"
+            [matTooltip]="'assets.download' | translate"
+            [attr.aria-label]="'assets.download' | translate"
+          >
+            <mat-icon>download</mat-icon>
+          </button>
+          @if (isHandset()) {
+            <!-- A phone has no room for every button: the rest goes into one menu, as in the main list. -->
+            @if (asset.externalUrl || list.canManage) {
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="rowMenu"
+                [matMenuTriggerData]="{ asset }"
+                [attr.aria-label]="'assets.more' | translate"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+            }
+          } @else {
+            @if (asset.externalUrl) {
+              <a
+                mat-icon-button
+                [href]="asset.externalUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                [matTooltip]="'assets.openOnDrive' | translate"
+                [attr.aria-label]="'assets.openOnDrive' | translate"
+              >
+                <mat-icon>open_in_new</mat-icon>
+              </a>
+            }
+            @if (list.canManage) {
+              <button
+                mat-icon-button
+                (click)="remove(asset)"
+                [matTooltip]="'lists.remove' | translate"
+                [attr.aria-label]="'lists.remove' | translate"
+              >
+                <mat-icon>playlist_remove</mat-icon>
+              </button>
+            }
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    </table>
+
+    <mat-menu #rowMenu="matMenu" xPosition="before">
+      <ng-template matMenuContent let-asset="asset">
+        @if (asset.externalUrl) {
+          <a mat-menu-item [href]="asset.externalUrl" target="_blank" rel="noopener noreferrer">
+            <mat-icon>open_in_new</mat-icon>
+            <span>{{ 'assets.openOnDrive' | translate }}</span>
+          </a>
+        }
+        @if (list.canManage) {
+          <button mat-menu-item (click)="remove(asset)">
+            <mat-icon>playlist_remove</mat-icon>
+            <span>{{ 'lists.remove' | translate }}</span>
+          </button>
+        }
+      </ng-template>
+    </mat-menu>
+  }
+}

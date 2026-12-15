@@ -125,6 +125,14 @@ with the same opaque Identity bearer tokens as before. `POST /api/auth/refresh` 
 - Locally, `Auth:GoogleClientId` and `Auth:AdminEmails` come from the AppHost's user secrets. The SPA needs the same
   client id in `client/src/environments/environment.development.ts`. Setup: `docs/setup/google.md`.
 
+### Song lists
+
+`SongList` (name, `IsPublic`, `OwnerId` = the account's id) holds scores through `SongListItem`; only `AssetType.Score` is
+accepted. The rules are in `SongListRules`: a private list exists only for its owner (404 for anyone else, admins
+included), a public one is visible to everybody who passes `CanRead`, guests too. The owner manages a list, and admins
+can also edit or delete public ones. Guests can't create lists. `SongListItem` has a query filter on both ends, so a
+song whose Drive file disappears is hidden from its lists and comes back if the sync revives the asset.
+
 ### Request conventions
 
 - Controllers extend `BaseController` and contain no logic. Each action is an expression-bodied one-liner that wraps
@@ -141,8 +149,8 @@ with the same opaque Identity bearer tokens as before. `POST /api/auth/refresh` 
 - CQRS features live in `Application/CQRS/<Feature>/{Commands,Queries}/<Name>/`, with the request, handler, and
   optional validator as separate files. Validators are discovered from the assembly and run by `ValidationBehavior`.
 - Handlers return `Response<T>`, and the client unwraps `.result`. Errors are thrown, not returned:
-  `ExceptionHandlingMiddleware` maps `ValidationException` to 400, `KeyNotFoundException` to 404, and anything else
-  to 500.
+  `ExceptionHandlingMiddleware` maps `ValidationException` to 400, `KeyNotFoundException` to 404,
+  `ForbiddenException` to 403, and anything else to 500.
 - Enums are serialized as numbers (no `JsonStringEnumConverter`), so the TypeScript enums in
   `client/src/app/core/models/asset.model.ts` must match the C# ordinals.
 

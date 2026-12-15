@@ -1,0 +1,18 @@
+<h2 mat-dialog-title>{{ (list ? 'lists.edit' : 'lists.new') | translate }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" (ngSubmit)="save()" id="song-list-form">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'lists.name' | translate }}</mat-label>
+      <input matInput formControlName="name" [maxlength]="nameMaxLength" autocomplete="off" />
+    </mat-form-field>
+    <mat-checkbox formControlName="isPublic">{{ 'lists.makePublic' | translate }}</mat-checkbox>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>{{ 'lists.cancel' | translate }}</button>
+  <button mat-flat-button type="submit" form="song-list-form" [disabled]="form.invalid || saving()">
+    {{ (list ? 'lists.save' : addsSong ? 'lists.createAndAdd' : 'lists.create') | translate }}
+  </button>
+</mat-dialog-actions>

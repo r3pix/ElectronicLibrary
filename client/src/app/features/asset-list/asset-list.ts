@@ -4,12 +4,14 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ToastrService } from 'ngx-toastr';
 import { Subscription, filter, finalize, interval } from 'rxjs';
+import { AddToListDialog } from '../../shared/add-to-list-dialog/add-to-list-dialog';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { ImagePreviewDialog } from '../../shared/image-preview-dialog/image-preview-dialog';
 import { UploadDialog } from '../../shared/upload-dialog/upload-dialog';
@@ -38,6 +40,7 @@ const POLL_INTERVAL_MS = 4000;
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatMenuModule,
     MatProgressBarModule,
     MatTableModule,
     MatTooltipModule,
@@ -149,6 +152,18 @@ export class AssetList implements OnInit, OnDestroy {
     });
   }
 
+  // Lists are for songs, so posters and diplomas don't get the button.
+  canAddToList(asset: AssetModel): boolean {
+    return asset.type === AssetType.Score && this.authService.canOwnLists();
+  }
+
+  openAddToListDialog(asset: AssetModel): void {
+    this.dialog.open(AddToListDialog, {
+      data: { assetId: asset.id, title: assetDisplayName(asset) },
+      width: '420px'
+    });
+  }
+
   openUploadDialog(): void {
     this.dialog
       .open(UploadDialog)
@@ -171,6 +186,15 @@ export class AssetList implements OnInit, OnDestroy {
 
   isDriveAsset(asset: AssetModel): boolean {
     return asset.source === AssetSource.GoogleDrive;
+  }
+
+  // Drive is the source of truth for Drive assets: the next sync would restore a row deleted here.
+  canDelete(asset: AssetModel): boolean {
+    return this.isAdmin() && !this.isDriveAsset(asset);
+  }
+
+  hasMoreActions(asset: AssetModel): boolean {
+    return this.canAddToList(asset) || this.isDriveAsset(asset) || this.canDelete(asset);
   }
 
   onSearchInput(event: Event): void {

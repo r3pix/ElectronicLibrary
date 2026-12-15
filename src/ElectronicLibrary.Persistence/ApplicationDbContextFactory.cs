@@ -20,5 +20,7 @@ public class ApplicationDbContextFactory : IDesignTimeDbContextFactory<Applicati
     private class DesignTimeCurrentUserService : ICurrentUserService
     {
         public string? Email => null;
+        public string? UserId => null;
+        public bool IsAdmin => false;
     }
 }

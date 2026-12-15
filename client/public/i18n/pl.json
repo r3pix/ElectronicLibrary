@@ -8,7 +8,9 @@
     "users": "Użytkownicy",
     "menu": "Menu",
     "login": "Zaloguj się",
-    "guest": "Gość"
+    "guest": "Gość",
+    "lists": "Listy",
+    "songs": "Utwory"
   },
   "auth": {
     "login": {
@@ -27,7 +29,7 @@
     "allAssets": "Wszystkie assety",
     "all": "Wszystkie",
     "types": {
-      "0": "Utwór",
+      "0": "Utwory",
       "1": "Dyplom",
       "2": "Plakat",
       "3": "Nagranie"
@@ -64,7 +66,8 @@
     },
     "openOnDrive": "Otwórz na Dysku Google",
     "allFolders": "Wszystkie",
-    "folders": "Foldery"
+    "folders": "Foldery",
+    "more": "Więcej"
   },
   "upload": {
     "title": "Dodaj asset",
@@ -99,5 +102,43 @@
       "saved": "Zapisano role użytkownika {{email}}.",
       "saveFailed": "Nie udało się zapisać ról."
     }
+  },
+  "lists": {
+    "title": "Listy utworów",
+    "mine": "Moje listy",
+    "publicLists": "Listy publiczne",
+    "noneMine": "Nie masz jeszcze żadnej listy.",
+    "nonePublic": "Nikt nie udostępnił jeszcze publicznej listy.",
+    "othersPublic": "Publiczne listy innych osób",
+    "noneOthers": "Nikt inny nie udostępnił jeszcze publicznej listy.",
+    "emptyList": "Lista jest pusta. Utwory dodasz z głównej strony biblioteki.",
+    "songCount": "Utwory: {{count}}",
+    "public": "Publiczna",
+    "private": "Prywatna",
+    "new": "Nowa lista",
+    "edit": "Edytuj listę",
+    "delete": "Usuń listę",
+    "remove": "Usuń z listy",
+    "name": "Nazwa listy",
+    "makePublic": "Publiczna (widoczna dla wszystkich)",
+    "create": "Utwórz",
+    "createAndAdd": "Utwórz i dodaj",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "addToList": "Dodaj do listy",
+    "confirmDelete": {
+      "title": "Usuń listę",
+      "message": "Usunąć listę \"{{name}}\"? Same utwory zostaną w bibliotece."
+    },
+    "toast": {
+      "loadFailed": "Nie udało się wczytać list.",
+      "unavailable": "Ta lista nie istnieje albo nie masz do niej dostępu.",
+      "removed": "Usunięto z listy „{{name}}”.",
+      "deleted": "Lista usunięta.",
+      "saveFailed": "Nie udało się zapisać zmian.",
+      "saved": "Zapisano listy dla tego utworu."
+    },
+    "choose": "Wybierz listy"
   }
 }

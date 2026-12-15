@@ -10,6 +10,17 @@ export const routes: Routes = [
     canActivate: [libraryGuard]
   },
   {
+    path: 'lists',
+    loadComponent: () => import('./features/song-lists/song-lists').then((m) => m.SongLists),
+    canActivate: [libraryGuard]
+  },
+  {
+    path: 'lists/:id',
+    loadComponent: () =>
+      import('./features/song-list-details/song-list-details').then((m) => m.SongListDetails),
+    canActivate: [libraryGuard]
+  },
+  {
     path: 'admin/users',
     loadComponent: () => import('./features/admin-users/admin-users').then((m) => m.AdminUsers),
     canActivate: [authGuard, adminGuard]

@@ -1,0 +1,41 @@
+<div class="toolbar-row">
+  <h1>{{ 'lists.title' | translate }}</h1>
+  @if (canOwnLists()) {
+    <button mat-flat-button (click)="openCreateDialog()">
+      <mat-icon>add</mat-icon>
+      {{ 'lists.new' | translate }}
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@for (section of sections(); track section.titleKey) {
+  <section>
+    <h2>{{ section.titleKey | translate }}</h2>
+    @if (section.lists.length > 0) {
+      <div class="cards">
+        @for (list of section.lists; track list.id) {
+          <a class="card" [routerLink]="['/lists', list.id]">
+            <span class="card-icon"><mat-icon>queue_music</mat-icon></span>
+            <span class="card-text">
+              <span class="name">{{ list.name }}</span>
+              <span class="meta">
+                <mat-icon>{{ list.isPublic ? 'public' : 'lock' }}</mat-icon>
+                {{ (list.isPublic ? 'lists.public' : 'lists.private') | translate }}
+                · {{ 'lists.songCount' | translate: { count: list.itemCount } }}
+              </span>
+              @if (!list.isMine && list.ownerName) {
+                <span class="meta">{{ list.ownerName }}</span>
+              }
+            </span>
+          </a>
+        }
+      </div>
+    } @else if (!loading()) {
+      <p class="empty">{{ section.emptyKey | translate }}</p>
+    }
+  </section>
+}
